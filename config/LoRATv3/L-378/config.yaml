@@ -1,0 +1,48 @@
+# DINOv2 ViT-L/14 (vit_large_patch14_dinov2.lvd142m: 1024-d, 24 blocks, 16 heads), templates 196 x 196 (14 x 14 tokens),
+# search region 378 x 378 (27 x 27 tokens); the B-224 recipe otherwise: the foveated search region covers the large
+# image of B-224 (area factor 8, 8 sqrt(w h)) with integer patch sizes, 4x on 6 patches, 2x on 8 and 1x on 13 (the 1x
+# patches at area factor 8 / (53/27) = 216/53, 53/27 the mean patch size), and the relocation view is the foveated
+# search region at the last confident box. drop_path_rate 0.1 as the other L configurations; global batch 64 with 2
+# gradient accumulation steps (an effective batch of 128, as B-224)
+!combine
+__base__: !include "../B-224/config.yaml"
+__mixin__:
+  - - path: "name"
+      value: "DINOv2/L-378"
+    - path: "logging.tags"
+      action: "remove_by_value"
+      value: "base"
+    - path: "logging.tags"
+      action: "append"
+      value: "large"
+    - path: "logging.tags"
+      action: "remove_by_value"
+      value: "224"
+    - path: "logging.tags"
+      action: "append"
+      value: "378"
+    - path: "model.backbone.parameters.model_name"
+      value: "vit_large_patch14_dinov2.lvd142m"
+    - path: "model.backbone.parameters"
+      action: "merge"
+      value:
+        drop_path_rate: 0.1
+    - path: "common.template_feat_size"
+      value: [ 14, 14 ]
+    - path: "common.template_size"
+      value: [ 196, 196 ]
+    - path:
+      - "common.response_map_size"
+      - "common.search_region_feat_size"
+      value: [ 27, 27 ]
+    - path: "common.search_region_size"
+      value: [ 378, 378 ]
+    # the patch sizes on the 27 patches per axis (sum 53), at the area factor 8 of B-224
+    - path: "common.search_region.foveated.patch_sizes"
+      value: [4, 4, 4, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4]
+    - path:
+        - "run.data.train.global_batch_size"
+        - "run.data.val.global_batch_size"
+      value: 64
+    - path: "run.runner.train.optimization.grad_accumulation_steps"
+      value: 2

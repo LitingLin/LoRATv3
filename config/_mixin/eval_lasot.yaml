@@ -1,0 +1,9 @@
+# LaSOT test (280 sequences) in the eval task: one run per sequence, in dataset order (unshuffled dynamic scheduling)
+!concat
+- !include "evaluation.yaml"
+- - path: "run.data.eval.source.parameters"
+    value: !include "../_dataset/test-lasot.yaml"
+  - path: "run.data.eval.sampler"
+    value:
+      type: "distributed_dynamic_scheduling"
+      shuffle: false

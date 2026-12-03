@@ -1,0 +1,9 @@
+# GOT-10k test (180 sequences, GOT10k-test.zip for the server) in the eval task: one run per sequence, in dataset order
+!concat
+- !include "evaluation.yaml"
+- - path: "run.data.eval.source.parameters"
+    value: !include "../_dataset/test-got10k.yaml"
+  - path: "run.data.eval.sampler"
+    value:
+      type: "distributed_dynamic_scheduling"
+      shuffle: false

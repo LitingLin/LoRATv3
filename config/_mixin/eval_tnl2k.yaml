@@ -1,0 +1,9 @@
+# TNL2K test (700 sequences, scored locally) in the eval task: one run per sequence, in dataset order (unshuffled)
+!concat
+- !include "evaluation.yaml"
+- - path: "run.data.eval.source.parameters"
+    value: !include "../_dataset/test-tnl2k.yaml"
+  - path: "run.data.eval.sampler"
+    value:
+      type: "distributed_dynamic_scheduling"
+      shuffle: false

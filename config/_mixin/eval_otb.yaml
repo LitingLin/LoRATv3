@@ -1,0 +1,14 @@
+# OTB100 (100 sequences) in the eval task: one run per sequence, in dataset order (unshuffled)
+!concat
+- !include "evaluation.yaml"
+- - path: "run.data.eval.source.parameters"
+    value: !include "../_dataset/test-otb.yaml"
+  - path: "run.data.eval.sampler"
+    value:
+      type: "distributed_dynamic_scheduling"
+      shuffle: false
+  # JPEG decoding on the CPU. The single-component JPEGs with 2x2 sampling of 19 OTB100 sequences, which nvjpeg
+  # mis-decodes, also decode correctly on the device since the eval transform sets their sampling factor to 1x1
+  # (_get_jpeg_bytes); the two decoders still differ slightly on color frames
+  - path: "run.data.eval.transform.decode_on_device"
+    value: false

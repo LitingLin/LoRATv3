@@ -1,0 +1,3 @@
+- path: "run.runner.test.evaluator.pipeline"
+  action: "remove"
+  value: "relocation"

@@ -1,0 +1,17 @@
+# VOT toolkit integration (vot_main.py appends --mixin_config vot): evaluation through TraX with LoRATv3_eval_vot, the
+# VOT form of the LoRATv3_eval data pipeline, rectangle regions, one object. The tracker settings (run.runner.test) and
+# the rest of run.data.eval stay as in run.yaml
+!concat
+- !include "../../_mixin/evaluation.yaml"
+- - path: "run.data.eval.type"
+    value: "LoRATv3_eval_vot"
+  - path: "run.profiling.enabled"
+    value: false
+  - path: "run.data.eval"
+    action: "merge"
+    value:
+      region_format: "rectangle"
+      multiobject_mode: false
+  - path: "run"
+    action: "remove"
+    value: "checkpoint"

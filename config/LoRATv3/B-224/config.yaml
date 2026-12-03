@@ -1,0 +1,60 @@
+name: "DINOv2/B-224"
+
+logging:
+  category: "LoRATv3"
+  tags:
+    - "DINOv2"
+    - "base"
+    - "224"
+
+type: "LoRATv3"
+
+common:
+  template_size: [ 112, 112 ]
+  search_region_size: [ 224, 224 ]
+  template_feat_size: [ 8, 8 ]
+  search_region_feat_size: &search_region_feat_size [ 16, 16 ]
+  response_map_size: *search_region_feat_size
+  interpolation_mode: "bilinear"
+  interpolation_align_corners: false
+  normalization: "imagenet"
+  # the templates z_0..z_3 (core/utils/region.py): a uniform region, SiamFC's context side at area factor 2
+  template_region:
+    area_factor: 2.
+    size_formula: "context"
+  # the search region (core/utils/region.py): a foveated region, its 16 x 16 patches cover 8 sqrt(w h) (size_formula
+  # "sqrt_area"), and each patch downsamples it by its patch size along the patch edges (the patch-level warp); the
+  # patches of size 1 at area factor 8 / mean(patch_sizes) = 4
+  search_region:
+    area_factor: 8.
+    size_formula: "sqrt_area"
+    foveated:
+      warp: "patch_level"
+      patch_sizes: [4, 4, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 4, 4]
+
+model:
+  type: "default"
+  with_cls_token: false
+  with_reg_token: false
+  backbone:
+    type: "timm"
+    parameters:
+      model_name: "vit_base_patch14_dinov2.lvd142m"
+  enable_aux_output: true
+  aux_output_multi_head: true
+  # LoRA of the frozen ViT, an A and a B per stream (token chunk: z_0, z_1..z_3, x); the inference model merges each
+  # stream's LoRA into its weights
+  stream_specific_LoRA:
+    lora:
+      r: 64
+      alpha: 64
+  # the presence probability of the target in the search region (attention pooling of the search tokens)
+  presence_head: true
+  # LoRATv2's template token type embedding: one of two learned vectors added to each token of the initial template
+  # z_0 by its foreground mask (the template's target box)
+  template_token_type_embed: true
+  # LoRATv2's per-stream token type embeddings: one learned vector for each of the streams z_1, z_2, z_3 and x, added
+  # to every token of its stream
+  stream_token_type_embed: true
+
+run: !include "../run.yaml"

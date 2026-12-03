@@ -1,0 +1,211 @@
+import threading
+import torch
+from typing import Protocol, MutableSequence, Any, Iterable, Optional, Callable
+
+from trackit.miscellanies.torch.nested_tensor_helper import extract_torch_tensor_list_from_object, rebuild_object_with_given_torch_tensor_list
+
+
+class TensorFilter(Protocol):
+    def select(self, data: Any) -> MutableSequence[torch.Tensor]:
+        ...
+
+    def rearrange(self, data: Any, device_tensors: MutableSequence[torch.Tensor]) -> Any:
+        ...
+
+
+class DefaultTensorFilter:
+    @staticmethod
+    def select(data):
+        return extract_torch_tensor_list_from_object(data)
+
+    @staticmethod
+    def rearrange(data, device_tensors):
+        return rebuild_object_with_given_torch_tensor_list(data, device_tensors)
+
+
+class TensorFilteringByIndices:
+    def __init__(self, indices):
+        self.indices = indices
+
+    def select(self, data):
+        split_points = []
+        device_tensor_list = []
+        for index in self.indices:
+            datum = data[index]
+            if datum is not None:
+                device_tensors = extract_torch_tensor_list_from_object(datum)
+                split_points.append(len(device_tensors))
+                device_tensor_list.extend(device_tensors)
+        return device_tensor_list
+
+    def rearrange(self, data, device_tensors: list):
+        collated = []
+        for index, datum in enumerate(data):
+            if index in self.indices and datum is not None:
+                datum = rebuild_object_with_given_torch_tensor_list(datum, device_tensors)
+            collated.append(datum)
+        return collated
+
+
+class CUDATensorStreamer_WithDataPrefetching:
+    def __init__(self, iterator: Iterable, device: torch.device, tensor_filter: TensorFilter):
+        self.iterator = iterator
+        self.device = device
+        self.tensor_filter = tensor_filter
+        self.tensor_list = None
+
+    # See NOTE [ Lack of Default `__len__` in Python Abstract Base Classes ] # in pytorch/torch/utils/data/sampler.py
+    #   raise TypeError if __len__ is not implemented
+    def __len__(self):
+        return len(self.iterator)
+
+    def __iter__(self):
+        self.stream = torch.cuda.Stream()
+        self.iter = iter(self.iterator)
+        self.preload()
+        assert self.tensor_list is not None, "empty iterator"
+        return self
+
+    def __next__(self):
+        torch.cuda.current_stream().wait_stream(self.stream)
+
+        data = self.data
+        tensor_list = self.tensor_list
+
+        if data is StopIteration:
+            if hasattr(self, 'stream'):
+                del self.stream
+                del self.iter
+            raise StopIteration
+
+        for tensor in tensor_list:
+            tensor.record_stream(torch.cuda.current_stream())
+        self.preload()
+        data = self.tensor_filter.rearrange(data, tensor_list)
+        assert len(tensor_list) == 0
+        return data
+
+    def preload(self):
+        try:
+            self.data = next(self.iter)
+        except StopIteration:
+            self.data = StopIteration
+            self.tensor_list = None
+            return
+
+        self.tensor_list = self.tensor_filter.select(self.data)
+
+        with torch.cuda.stream(self.stream):
+            for i in range(len(self.tensor_list)):
+                self.tensor_list[i] = self.tensor_list[i].to(self.device, non_blocking=True)
+
+
+class CUDATensorStreamer_WithBackgroundPrefetching:
+    """Receives the next batch from the loader, uploads its tensors and runs `device_preprocess` on it (e.g. the
+    GPU JPEG decode of the evaluation frames) in a background thread on a side CUDA stream, while the main thread
+    works on the current batch. Unlike CUDATensorStreamer_WithDataPrefetching, which only overlaps the copies,
+    this also overlaps the receive and the preprocessing, whose host calls block (nvjpeg returns when the decode
+    is complete); the GIL is released inside those calls, so the main thread keeps running.
+    One daemon thread per batch, so a consumer that stops early never blocks the interpreter's exit."""
+    def __init__(self, iterator: Iterable, device: torch.device, tensor_filter: TensorFilter,
+                 device_preprocess: Optional[Callable[[Any], None]] = None):
+        self.iterator = iterator
+        self.device = device
+        self.tensor_filter = tensor_filter
+        self.device_preprocess = device_preprocess
+        self.thread = None
+
+    def __len__(self):
+        return len(self.iterator)
+
+    def __iter__(self):
+        self.stream = torch.cuda.Stream(self.device)
+        self.iter = iter(self.iterator)
+        self._start_loading()
+        return self
+
+    def _start_loading(self):
+        self.outcome = None
+        self.thread = threading.Thread(target=self._load_next_in_background, name='device-tensor-streamer', daemon=True)
+        self.thread.start()
+
+    def _load_next_in_background(self):
+        try:
+            self.outcome = (self._load_next(), None)
+        except BaseException as e:  # re-raised in the consumer's thread
+            self.outcome = (None, e)
+
+    def _load_next(self):
+        try:
+            data = next(self.iter)
+        except StopIteration:
+            return None
+        tensor_list = self.tensor_filter.select(data)
+        with torch.cuda.stream(self.stream):
+            tensor_list = [tensor.to(self.device, non_blocking=True) for tensor in tensor_list]
+            data = self.tensor_filter.rearrange(data, tensor_list)
+            if self.device_preprocess is not None:
+                self.device_preprocess(data)
+            event = torch.cuda.Event()
+            event.record(self.stream)
+        return data, event
+
+    def __next__(self):
+        self.thread.join()
+        result, error = self.outcome
+        if error is not None:
+            raise error
+        if result is None:
+            del self.iter, self.stream, self.thread, self.outcome
+            raise StopIteration
+        data, event = result
+        self._start_loading()
+        current_stream = torch.cuda.current_stream(self.device)
+        current_stream.wait_event(event)
+        for tensor in extract_torch_tensor_list_from_object(data):  # the uploaded and the preprocessed tensors
+            if tensor.device.type == 'cuda':
+                tensor.record_stream(current_stream)
+        return data
+
+
+class DeviceTensorStreamer:
+    def __init__(self, iterator: Iterable, device: torch.device, device_tensor_selector: TensorFilter,
+                 device_preprocess: Optional[Callable[[Any], None]] = None):
+        self.iterator = iterator
+        self.device = device
+        self.tensor_filter = device_tensor_selector
+        self.device_preprocess = device_preprocess
+
+    # See NOTE [ Lack of Default `__len__` in Python Abstract Base Classes ] # in pytorch/torch/utils/data/sampler.py
+    #   raise TypeError if __len__ is not implemented
+    def __len__(self):
+        return len(self.iterator)
+
+    def __iter__(self):
+        self.iter = iter(self.iterator)
+        return self
+
+    def __next__(self):
+        data = next(self.iter)
+        tensor_list = self.tensor_filter.select(data)
+
+        for i in range(len(tensor_list)):
+            tensor_list[i] = tensor_list[i].to(self.device)
+
+        data = self.tensor_filter.rearrange(data, tensor_list)
+        assert len(tensor_list) == 0
+        if self.device_preprocess is not None:
+            self.device_preprocess(data)
+        return data
+
+
+def build_device_tensor_streamer(iterator, device, tensor_filter=DefaultTensorFilter, prefetch=False,
+                                 device_preprocess: Optional[Callable[[Any], None]] = None):
+    """device_preprocess(data) runs on each batch after its tensors reached the device (in place). With it and a CUDA
+    device the whole receive-upload-preprocess chain of the next batch runs in a background thread."""
+    if 'cuda' == device.type and device_preprocess is not None:
+        return CUDATensorStreamer_WithBackgroundPrefetching(iterator, device, tensor_filter, device_preprocess)
+    if 'cuda' == device.type and prefetch:
+        return CUDATensorStreamer_WithDataPrefetching(iterator, device, tensor_filter)
+    else:
+        return DeviceTensorStreamer(iterator, device, tensor_filter, device_preprocess)

@@ -1,0 +1,23 @@
+from dataclasses import dataclass
+import numpy as np
+from PIL import Image
+from typing import Callable, Optional
+from trackit.data.protocol.eval_input import SequenceInfo
+
+
+@dataclass(frozen=True)
+class TrackerEvalDataWorker_FrameContext:
+    frame_index: int
+    get_image: Callable[[], np.ndarray]
+    gt_bbox: Optional[np.ndarray]
+    gt_mask: Optional[Image.Image]
+    get_raw_bytes: Optional[Callable[[], Optional[bytes]]] = None  # the image file (encoded), when the source keeps it
+
+
+@dataclass(frozen=True)
+class TrackerEvalDataWorker_Task:
+    task_index: int
+    do_task_creation: Optional[SequenceInfo]
+    do_tracker_init: Optional[TrackerEvalDataWorker_FrameContext]
+    do_tracker_track: Optional[TrackerEvalDataWorker_FrameContext]
+    do_task_finalization: bool

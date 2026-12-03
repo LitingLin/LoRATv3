@@ -1,0 +1,9 @@
+# UAV123 (123 sequences) in the eval task: one run per sequence, in dataset order (unshuffled)
+!concat
+- !include "evaluation.yaml"
+- - path: "run.data.eval.source.parameters"
+    value: !include "../_dataset/test-uav123.yaml"
+  - path: "run.data.eval.sampler"
+    value:
+      type: "distributed_dynamic_scheduling"
+      shuffle: false
