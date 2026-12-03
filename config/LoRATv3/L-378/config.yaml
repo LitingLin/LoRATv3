@@ -1,9 +1,8 @@
 # DINOv2 ViT-L/14 (vit_large_patch14_dinov2.lvd142m: 1024-d, 24 blocks, 16 heads), templates 196 x 196 (14 x 14 tokens),
 # search region 378 x 378 (27 x 27 tokens); the B-224 recipe otherwise: the foveated search region covers the large
-# image of B-224 (area factor 8, 8 sqrt(w h)) with integer patch sizes, 4x on 6 patches, 2x on 8 and 1x on 13 (the 1x
-# patches at area factor 8 / (53/27) = 216/53, 53/27 the mean patch size), and the relocation view is the foveated
-# search region at the last confident box. drop_path_rate 0.1 as the other L configurations; global batch 64 with 2
-# gradient accumulation steps (an effective batch of 128, as B-224)
+# image of B-224 (area factor 8, 8 sqrt(w h)) with the 1x patches at area factor 4, as in B-224, and the relocation view
+# is the foveated search region at the last confident box. drop_path_rate 0.1 as the other L configurations; global
+# batch 64 with 2 gradient accumulation steps (an effective batch of 128, as B-224)
 !combine
 __base__: !include "../B-224/config.yaml"
 __mixin__:
@@ -37,9 +36,13 @@ __mixin__:
       value: [ 27, 27 ]
     - path: "common.search_region_size"
       value: [ 378, 378 ]
-    # the patch sizes on the 27 patches per axis (sum 53), at the area factor 8 of B-224
+    # the patch sizes on the 27 patches per axis: 107/26 on 6, 53/26 on 8 and 1 on 13 (sum 54), at the area factor 8
     - path: "common.search_region.foveated.patch_sizes"
-      value: [4, 4, 4, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4]
+      value: [4.115384615384615, 4.115384615384615, 4.115384615384615,
+              2.0384615384615383, 2.0384615384615383, 2.0384615384615383, 2.0384615384615383,
+              1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+              2.0384615384615383, 2.0384615384615383, 2.0384615384615383, 2.0384615384615383,
+              4.115384615384615, 4.115384615384615, 4.115384615384615]
     - path:
         - "run.data.train.global_batch_size"
         - "run.data.val.global_batch_size"
