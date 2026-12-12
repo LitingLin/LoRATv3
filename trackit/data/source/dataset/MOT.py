@@ -185,6 +185,8 @@ class MOTObjectTrack(TrackingDataset_Track):
         return last_frame - first_frame + 1
 
     def __getitem__(self, index: int) -> TrackingDataset_FrameInTrack:
+        if not 0 <= index < len(self):
+            raise IndexError(f'frame {index} of a track of {len(self)} frames')
         frame_indices = self._track.get_all_frame_indices()
         first_frame = frame_indices[0]
         frame = self._sequence[index + first_frame]
