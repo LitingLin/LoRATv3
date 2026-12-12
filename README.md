@@ -229,7 +229,7 @@ Note: Our code performs evaluation automatically when model training is complete
 ```
 You can set the default settings, e.g. `output_dir`, in ```run.sh```.
 
-The evaluation tracks with relocation; add `--mixin no_relocation` to track without it.
+The LoRATv3 configs evaluate with relocation: `LoRATv3 B-224` and `LoRATv3 L-378` give LoRATv3-B224+ and LoRATv3-L378+ in [Results](#results); add `--mixin no_relocation` for LoRATv3-B224 and LoRATv3-L378.
 ### Call main.py directly
 ```shell
 # Train and evaluate LoRATv3-B224 on single GPU
