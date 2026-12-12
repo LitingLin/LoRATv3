@@ -14,13 +14,13 @@ def build_training_tuplet_sampler(datasets: Sequence[TrackingDataset], datasets_
     # positive training tuplet sampling
     positive_sample_config = tuplet_sampling_config['positive_sample']
     sampling_method = TupletSamplingMethod[positive_sample_config['sample_mode']]
-    sampling_frame_range = positive_sample_config['max_gaps']
+    max_template_gap = positive_sample_config['max_template_gap']
     if 'auto_extend' in positive_sample_config:
-        sampling_frame_range_auto_extend_step = positive_sample_config['auto_extend']['step']
-        sampling_frame_range_auto_extend_max_retry_count = positive_sample_config['auto_extend']['max_retry_count']
+        auto_extend_step = positive_sample_config['auto_extend']['step']
+        auto_extend_max_retry_count = positive_sample_config['auto_extend']['max_retry_count']
     else:
-        sampling_frame_range_auto_extend_step = 0
-        sampling_frame_range_auto_extend_max_retry_count = 0
+        auto_extend_step = 0
+        auto_extend_max_retry_count = 0
     positive_sample_weight = positive_sample_config.get('weight', 1.0)
 
     # negative training tuplet sampling
@@ -45,13 +45,13 @@ def build_training_tuplet_sampler(datasets: Sequence[TrackingDataset], datasets_
     negative_sample_weight = negative_sample_weight / (positive_sample_weight + negative_sample_weight)
 
     return TrainingTupletSampler(datasets, datasets_sampling_weight, sequence_picker,
-                                 sampling_frame_range=sampling_frame_range,
+                                 max_template_gap=max_template_gap,
                                  sampling_method=sampling_method,
-                                 sampling_frame_range_auto_extend_step=sampling_frame_range_auto_extend_step,
-                                 sampling_frame_range_auto_extend_max_retry_count=sampling_frame_range_auto_extend_max_retry_count,
+                                 auto_extend_step=auto_extend_step,
+                                 auto_extend_max_retry_count=auto_extend_max_retry_count,
                                  negative_sample_weight=negative_sample_weight,
                                  negative_sample_generation_methods=negative_sample_methods,
                                  negative_sample_generation_method_weights=negative_sample_methods_weight,
                                  num_template_frames=tuplet_sampling_config['positive_sample']['num_template_frames'],
                                  num_search_frames=tuplet_sampling_config['positive_sample']['num_search_frames'],
-                                 max_sample_interval=tuplet_sampling_config['positive_sample']['MAX_SAMPLE_INTERVAL'])
+                                 max_search_gap=tuplet_sampling_config['positive_sample']['max_search_gap'])

@@ -117,15 +117,16 @@ data:
       positive_sample:
         weight: 0.8
         sample_mode: "interval"
-        max_gaps: 200
+        max_template_gap: 200  # four frames: a random visible frame and three within 200 frames of it
         num_template_frames: 4
         num_search_frames: 1
-        MAX_SAMPLE_INTERVAL: 400
-        auto_extend:
+        max_search_gap: 400  # a fifth within 400 frames beyond them; sorted forward or backward in time at random,
+        # the five give z_0 .. z_3 and the search frame, so the fifth is the search frame or z_0
+        auto_extend:  # widens max_template_gap when there is no fifth frame
           step: 5
           max_retry_count: 20
-      # same-video negatives: the search frame without the target (an absent frame of the window, the target moved
-      # out of the crop, another object of the image), with the positive's templates
+      # same-video negatives: the search frame without the target (an absent frame within max_search_gap, the
+      # target moved out of the crop, another object of the image), with the positive's templates
       negative_sample:
         weight: 0.2
         methods:

@@ -12,16 +12,16 @@ class TrainingTupletSampler:
     def __init__(self, datasets: Sequence[TrackingDataset],
                  dataset_weights: np.ndarray,
                  sequence_picker: Optional[RandomAccessiblePerSequenceSampler],
-                 sampling_frame_range: int,
+                 max_template_gap: int,
                  sampling_method: TupletSamplingMethod,
-                 sampling_frame_range_auto_extend_step: int,
-                 sampling_frame_range_auto_extend_max_retry_count: int,
+                 auto_extend_step: int,
+                 auto_extend_max_retry_count: int,
                  negative_sample_weight: float,
                  negative_sample_generation_methods: Sequence[TupletNegativeSamplingMethod],
                  negative_sample_generation_method_weights: Optional[np.ndarray],
                  num_template_frames: int,
                  num_search_frames: int,
-                 max_sample_interval: int):
+                 max_search_gap: int):
         self.datasets = datasets
 
         dataset_weights = np.array(dataset_weights, dtype=np.float64)
@@ -29,14 +29,14 @@ class TrainingTupletSampler:
         self.dataset_weights = dataset_weights
 
         self.sequence_picker = sequence_picker
-        self.sampling_frame_range = sampling_frame_range
+        self.max_template_gap = max_template_gap
         self.sampling_method = sampling_method
-        self.sampling_frame_range_auto_extend_step = sampling_frame_range_auto_extend_step
-        self.sampling_frame_range_auto_extend_max_retry_count = sampling_frame_range_auto_extend_max_retry_count
+        self.auto_extend_step = auto_extend_step
+        self.auto_extend_max_retry_count = auto_extend_max_retry_count
         self.negative_sample_weight = negative_sample_weight
         self.negative_sample_generation_methods = negative_sample_generation_methods
         self.negative_sample_generation_method_weights = negative_sample_generation_method_weights
-        self.max_sample_interval = max_sample_interval
+        self.max_search_gap = max_search_gap
         self.num_template_frames = num_template_frames
         self.num_search_frames = num_search_frames
 
@@ -68,10 +68,9 @@ class TrainingTupletSampler:
         track = _get_random_track(sequence, rng_engine) # 以SOTTrack为单位获取帧
         # negatives too: the templates of a negative are the ones its positive would have
         template_indices, search_indices = get_random_positive_training_tuplet_from_track(
-            track, self.sampling_frame_range, self.sampling_method, rng_engine,
-            self.sampling_frame_range_auto_extend_step,
-            self.sampling_frame_range_auto_extend_max_retry_count,
-            self.num_template_frames, self.num_search_frames, self.max_sample_interval
+            track, self.max_template_gap, self.sampling_method, rng_engine,
+            self.auto_extend_step, self.auto_extend_max_retry_count,
+            self.num_template_frames, self.num_search_frames, self.max_search_gap
         )
         z = [SamplingResult_Element(dataset_index, sequence_index, track.get_object_id(), frame_indices) for frame_indices in template_indices]
         x = [SamplingResult_Element(dataset_index, sequence_index, track.get_object_id(), frame_indices) for frame_indices in search_indices]
@@ -92,7 +91,7 @@ class TrainingTupletSampler:
                                   self.negative_sample_generation_method_weights):
             if method == TupletNegativeSamplingMethod.target_absent:
                 absent_frames = _absent_frames_in_search_window(track, template_indices, search_index,
-                                                                self.max_sample_interval)
+                                                                self.max_search_gap)
                 if absent_frames is None:
                     continue
             elif method == TupletNegativeSamplingMethod.other_object:
