@@ -87,12 +87,9 @@ def _do_tuplet_sampling(length: int, max_template_gap: Optional[int], mask: np.n
     replacement) from the visible frames within max_search_gap beyond the outermost template, on one side (by a coin
     flip when both sides have num_search_frames of them); when neither side has, max_template_gap grows by
     auto_extend_step and the templates are drawn again. cnt counts both kinds of redraw (not a first frame without
-    any other visible frame within max_template_gap of it), and a search-side redraw that brings it to
-    auto_extend_max_retry_count uses that round's first frame for all the frames. All frames are then sorted in a
-    random direction: the first num_template_frames are returned as the templates, the rest as the search frames.
-    With num_search_frames 1 and max_template_gap <= max_search_gap (config/LoRATv3/run.yaml) the redraws end: a
-    round whose first frame has num_template_frames others within the given max_template_gap can draw the nearest of
-    them as every other template, which leaves another for the search frame.
+    any other visible frame within max_template_gap of it), and a search-side redraw that leaves it at
+    auto_extend_max_retry_count or above uses that round's first frame for all the frames. All frames are then sorted
+    in a random direction: the first num_template_frames are returned as the templates, the rest as the search frames.
     :param length: the number of frames of the track
     :param max_template_gap: the template window, in frames on each side of the first frame drawn
     :param mask: the visibility flag of every frame (None: all visible)
@@ -136,7 +133,7 @@ def _do_tuplet_sampling(length: int, max_template_gap: Optional[int], mask: np.n
         if len(left_candidate_indices) < num_search_frames and len(right_candidate_indices) < num_search_frames:
             cnt += 1
             max_template_gap += auto_extend_step
-            if cnt == auto_extend_max_retry_count:
+            if cnt >= auto_extend_max_retry_count:
                 return [base_z_index]*num_template_frames, [base_z_index]*num_search_frames
             continue
         elif len(left_candidate_indices) < num_search_frames:
