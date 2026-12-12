@@ -93,7 +93,7 @@ def _run(all_registry: Sequence[BatchCollectiveCommunicationServiceRegistry],
         iteration_counter.all_gather += 1
     registry_list_do_gather = tuple(registry.gather for registry in all_registry if not registry.gather.is_empty())
     if len(registry_list_do_gather) > 0:
-        _run_batching_gather(collective_communication, registry_list_do_gather, iteration_counter.all_gather)
+        _run_batching_gather(collective_communication, registry_list_do_gather, iteration_counter.gather)
         iteration_counter.gather += 1
 
 

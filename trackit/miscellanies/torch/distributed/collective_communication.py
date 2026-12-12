@@ -175,37 +175,40 @@ class CollectiveCommunication:
         current_object = safepickle((object_, index, None))
         current_object = torch.frombuffer(current_object, dtype=torch.uint8)
 
-        all_gather_phase_1_object = current_object
+        gather_phase_1_object = current_object
         current_message_required_size = len(current_object)
         current_message_out_of_buffer = current_message_required_size > self.buffer_size
         if current_message_out_of_buffer:
-            all_gather_phase_1_object = safepickle((None, index, current_message_required_size))
-            all_gather_phase_1_object = torch.frombuffer(all_gather_phase_1_object, dtype=torch.uint8)
-        assert len(all_gather_phase_1_object) <= self.buffer_size
-        assert len(all_gather_phase_1_object) > 0
+            gather_phase_1_object = safepickle((None, index, current_message_required_size))
+            gather_phase_1_object = torch.frombuffer(gather_phase_1_object, dtype=torch.uint8)
+        assert len(gather_phase_1_object) <= self.buffer_size
+        assert len(gather_phase_1_object) > 0
 
-        _all_gather(all_gather_phase_1_object, self.local_buffer, self.device_buffer, self.object_buffer, self.use_aux_process_group)
+        device = self.device_buffer[0].device if self.device_buffer is not None else torch.device('cpu')
+        _gather(gather_phase_1_object, self.local_buffer, self.device_buffer, self.object_buffer, rank, device,
+                self.use_aux_process_group)
 
         gathered_objects = []
-        all_rank_indices = []
-        all_rank_requiring_buffer_size = []
-        for gathered_raw_object in self.local_buffer:
-            gathered_object, gathered_index, required_buffer_size = safeunpickle(memoryview(gathered_raw_object.numpy()))
-            if gathered_index != index:
-                print(f'warning: gathered {gathered_index} vs index {index}')
-            gathered_objects.append(gathered_object)
-            all_rank_indices.append(gathered_index)
-            all_rank_requiring_buffer_size.append(required_buffer_size)
-        assert all(rank_index == index for rank_index in all_rank_indices), f"gathered rank indices {all_rank_indices}"
+        phase_2_buffer_size = 0
+        if get_rank() == rank:
+            all_rank_indices = []
+            for gathered_raw_object in self.local_buffer:
+                gathered_object, gathered_index, required_buffer_size = safeunpickle(memoryview(gathered_raw_object.numpy()))
+                if gathered_index != index:
+                    print(f'warning: gathered {gathered_index} vs index {index}')
+                gathered_objects.append(gathered_object)
+                all_rank_indices.append(gathered_index)
+                if required_buffer_size is not None:
+                    phase_2_buffer_size = max(phase_2_buffer_size, required_buffer_size)
+            assert all(rank_index == index for rank_index in all_rank_indices), f"gathered rank indices {all_rank_indices}"
+        # the destination tells every rank the buffer size of phase 2 (0: no phase 2)
+        phase_2_buffer_size = _broadcast_int(phase_2_buffer_size, rank, device, self.use_aux_process_group)
 
-        need_phase_2 = any(rank_requiring_buffer_size is not None for rank_requiring_buffer_size in all_rank_requiring_buffer_size)
-
-        if need_phase_2:
+        if phase_2_buffer_size > 0:
             self.out_of_buffer_count += 1
             gathered_objects.clear()
-            all_gather_phase_2_object = current_object
-            assert len(all_gather_phase_2_object) > 0
-            phase_2_buffer_size = max(rank_requiring_buffer_size for rank_requiring_buffer_size in all_rank_requiring_buffer_size if rank_requiring_buffer_size is not None)
+            gather_phase_2_object = current_object
+            assert len(gather_phase_2_object) > 0
 
             if get_rank() == rank:
                 phase_2_local_buffer, phase_2_device_buffer = _allocate_buffer([phase_2_buffer_size] * get_world_size(),
@@ -214,8 +217,7 @@ class CollectiveCommunication:
                 phase_2_local_buffer, phase_2_device_buffer = None, None
             phase_2_object_buffer = _allocate_object_buffer(phase_2_buffer_size, self.use_aux_process_group)
 
-            device = self.device_buffer[0].device if self.device_buffer is not None else torch.device('cpu')
-            _gather(all_gather_phase_2_object, phase_2_local_buffer, phase_2_device_buffer, phase_2_object_buffer,
+            _gather(gather_phase_2_object, phase_2_local_buffer, phase_2_device_buffer, phase_2_object_buffer,
                     rank, device, self.use_aux_process_group)
 
             if get_rank() == rank:
@@ -228,6 +230,12 @@ class CollectiveCommunication:
         self.called_count += 1
 
         return gathered_objects if get_rank() == rank else None
+
+
+def _broadcast_int(value: int, src_rank: int, device: torch.device, use_aux_process_group: bool) -> int:
+    tensor = torch.tensor([value], dtype=torch.int64, device=device)
+    torch.distributed.broadcast(tensor, src_rank, group=get_aux_process_group() if use_aux_process_group else None)
+    return int(tensor.item())
 
 
 def _use_nccl_backend(use_aux_process_group: bool):
