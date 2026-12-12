@@ -38,10 +38,7 @@ class SiameseTrackerEval_DefaultDataTransform(SiameseTrackerEval_DataTransform):
         dtype = self.dtype
         init_frame_data = None
         if task.do_tracker_init is not None:
-            z_image = task.do_tracker_init.get_image()
-            z_image = torch.from_numpy(z_image)
-            z_image = torch.permute(z_image, (2, 0, 1))
-            z_image = z_image.to(self.device)
+            z_image = self._to_device(task.do_tracker_init.get_image())
 
             z_bbox = task.do_tracker_init.gt_bbox
 
@@ -72,15 +69,15 @@ class SiameseTrackerEval_DefaultDataTransform(SiameseTrackerEval_DataTransform):
             if image_bytes is not None:
                 input_data = {'image_bytes': image_bytes}
             else:
-                x_image = frame.get_image()
-                x_image = torch.from_numpy(x_image)
-                x_image = torch.permute(x_image, (2, 0, 1))
-                x_image = x_image.to(self.device)
-                input_data = {'image': x_image}
+                input_data = {'image': self._to_device(frame.get_image())}
             track_frame_data = TrackerEvalData_FrameData(frame.frame_index, frame.gt_bbox, frame.gt_mask, input_data)
         return TrackerEvalData_TaskDesc(task.task_index, task.do_task_creation,
                                         init_frame_data, track_frame_data,
                                         task.do_task_finalization)
+
+    def _to_device(self, image: torch.Tensor) -> torch.Tensor:
+        """a frame on the host is moved to the transform's device; a frame on a device stays there"""
+        return image.to(self.device) if image.device.type == 'cpu' else image
 
 
 _JPEG_SIGNATURE = b'\xff\xd8\xff'

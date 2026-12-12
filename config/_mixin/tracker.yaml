@@ -1,0 +1,31 @@
+# The config of a Tracker (trackit/core/runtime/application/tracker), applied after the other mixins: run.type tracker,
+# the evaluation data branch as run.data, given the frames one at a time, and the test runner as run.runner
+- path: "run.type"
+  value: "tracker"
+- path: "run.data"
+  action: "copy"
+  value: "run.data.eval"
+- path: "run.runner"
+  action: "copy"
+  value: "run.runner.test"
+- path: "run"
+  action: "retain"
+  value:
+    - "type"
+    - "data"
+    - "runner"
+- path: "run.data"
+  action: "merge"
+  value:
+    source:
+      type: "live"
+    sampler:
+      type: "live"
+    batch_size: 1
+    num_workers: 0
+    num_io_threads: 0
+- path: "run.data.transform.decode_on_device"
+  value: false
+- path: "run.data"
+  action: "remove"
+  value: "result_collector"

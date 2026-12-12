@@ -26,7 +26,7 @@ def vot_main(args):
         for mixin_config in args.mixin_config:
             vot_run_command.extend(['--mixin_config', mixin_config])
     if args.weight_path is not None:
-        vot_run_command.extend(['--weight_path', args.weight_path])
+        vot_run_command.extend(['--weight_path', os.path.abspath(args.weight_path)])
     if not args.no_auto_attach_vot_mixin:
         vot_run_command.extend(['--mixin_config', 'vot'])
     trax_timeout = 18000

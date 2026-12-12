@@ -36,6 +36,8 @@ class ScoreBasedCriteria(UpdateCriteria):
         self.total_predicted_score = 0
 
     def stop(self):
+        if self.total == 0:
+            return
         print(f"{self.name}: "
               f"pass ratio = {self.num_pass / self.total:.4f}, "
               f"mean of predicted score = {self.total_predicted_score / self.total:.4f}")

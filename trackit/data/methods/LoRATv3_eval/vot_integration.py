@@ -45,12 +45,12 @@ class TrackerEvaluation_VOTToolkitIntegrator(torch.utils.data.dataset.IterableDa
 
         template_image = None
         if self._index == 0:
-            template_image = read_image_with_auto_retry(self._vot.frame())
+            template_image = torch.from_numpy(read_image_with_auto_retry(self._vot.frame())).permute(2, 0, 1)
             self._index += 1
 
         search_region_image = self._vot.frame()
         if search_region_image is not None:
-            search_region_image = read_image_with_auto_retry(search_region_image)
+            search_region_image = torch.from_numpy(read_image_with_auto_retry(search_region_image)).permute(2, 0, 1)
 
         batch = []
 

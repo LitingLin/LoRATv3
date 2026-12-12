@@ -1,9 +1,10 @@
+import copy
 from typing import Mapping
 
 from trackit.miscellanies.simple_json_query import (simple_json_query_set, simple_json_query_retain,
                                                     simple_json_query_remove, simple_json_query_append,
                                                     simple_json_query_merge, simple_json_query_remove_by_value,
-                                                    simple_json_query_retain_by_value)
+                                                    simple_json_query_retain_by_value, simple_json_query_get)
 
 
 def apply_mixin_rule(rule: Mapping, config, value = None):
@@ -52,5 +53,11 @@ def apply_mixin_rule(rule: Mapping, config, value = None):
             [simple_json_query_retain_by_value(config, sub_access_path, value) for sub_access_path in access_path]
         else:
             simple_json_query_retain_by_value(config, access_path, value)
+    elif action == 'copy':  # value: the path of the value to copy
+        source = simple_json_query_get(config, value)
+        if isinstance(access_path, (list, tuple)):
+            [simple_json_query_set(config, sub_access_path, copy.deepcopy(source)) for sub_access_path in access_path]
+        else:
+            simple_json_query_set(config, access_path, copy.deepcopy(source))
     else:
         raise NotImplementedError(action)

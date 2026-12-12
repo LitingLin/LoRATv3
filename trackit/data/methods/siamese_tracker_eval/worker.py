@@ -19,7 +19,7 @@ def _prepare_frame_context(frame: TrackingDataset_FrameInTrack):
     gt_bbox = frame.get_bounding_box() if frame.get_existence_flag() else None
     image = frame.get_frame()
     image.prefetch()
-    return SiameseTrackerEvalDataWorker_FrameContext(frame.get_frame_index(), image.get, gt_bbox, None, image.get_raw_bytes)
+    return SiameseTrackerEvalDataWorker_FrameContext(frame.get_frame_index(), image.get_tensor, gt_bbox, None, image.get_raw_bytes)
 
 
 def _prepare(batch_index: int, evaluation_task: EvaluationTask, datasets: Sequence[TrackingDataset]):

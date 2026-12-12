@@ -11,12 +11,12 @@ from . import TrackerEval_DataTransform
 
 
 class TrackerEval_DefaultDataTransform(TrackerEval_DataTransform):
-    """LoRATv3's evaluation input. Frame 0: z_0, the template region's crop at the ground-truth box from the float32
-    frame on the transform's device, padded with the frame's exact mean, divided by 255, normalized and cast to the
-    data dtype; handed over with that mean (the padding of the sequence's search regions) and the cropping parameters
-    as realized. A tracked frame: its JPEG bytes when decode_on_device is set and the source keeps them (decoded by
-    pipelines/utils/image_bytes.py, in the data loader on CUDA), else the (C, H, W) uint8 frame on
-    the transform's device."""
+    """LoRATv3's evaluation input. A frame on the host is moved to the transform's device; a frame on a device stays
+    there. Frame 0: z_0, the template region's crop at the ground-truth box from the float32 frame, padded with the
+    frame's exact mean, divided by 255, normalized and cast to the data dtype; handed over with that mean (the padding
+    of the sequence's search regions) and the cropping parameters as realized. A tracked frame: its JPEG bytes when
+    decode_on_device is set and the source keeps them (decoded by pipelines/utils/image_bytes.py, in the data loader on
+    CUDA), else the (C, H, W) uint8 frame."""
     def __init__(self, template_region: UniformRegion, norm_stats_dataset_name: str,
                  device: torch.device = torch.device('cpu'),
                  dtype: torch.dtype = torch.float32,
@@ -31,7 +31,7 @@ class TrackerEval_DefaultDataTransform(TrackerEval_DataTransform):
         init_frame_data = None
         if task.do_tracker_init is not None:
             frame = task.do_tracker_init
-            image = torch.permute(torch.from_numpy(frame.get_image()), (2, 0, 1)).to(self.device).to(torch.float32)
+            image = self._to_device(frame.get_image()).to(torch.float32)
             image_mean = torch.mean(image, dim=(-2, -1), dtype=torch.float32)  # apply_siamfc_cropping's exact mean
             cropping_params = self.template_region.get_cropping_params(frame.gt_bbox)
             z_0, cropping_params = self.template_region.crop(image, cropping_params, image_mean)
@@ -47,11 +47,14 @@ class TrackerEval_DefaultDataTransform(TrackerEval_DataTransform):
             if image_bytes is not None:
                 input_data = {'image_bytes': image_bytes}
             else:
-                input_data = {'image': torch.permute(torch.from_numpy(frame.get_image()), (2, 0, 1)).to(self.device)}
+                input_data = {'image': self._to_device(frame.get_image())}
             track_frame_data = TrackerEvalData_FrameData(frame.frame_index, frame.gt_bbox, frame.gt_mask, input_data)
         return TrackerEvalData_TaskDesc(task.task_index, task.do_task_creation,
                                         init_frame_data, track_frame_data,
                                         task.do_task_finalization)
+
+    def _to_device(self, image: torch.Tensor) -> torch.Tensor:
+        return image.to(self.device) if image.device.type == 'cpu' else image
 
 
 _JPEG_SIGNATURE = b'\xff\xd8\xff'

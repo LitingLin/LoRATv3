@@ -238,7 +238,8 @@ class _ReproducibleHelper:
         np.random.seed(self.seed)
         torch.default_generator.manual_seed(self.seed)
         if self.device.type == 'cuda':
-            torch.cuda.manual_seed(self.seed)
+            index = self.device.index if self.device.index is not None else torch.cuda.current_device()
+            torch.cuda.default_generators[index].manual_seed(self.seed)
         if self.device.type == 'mps':
             torch.mps.manual_seed(self.seed)
 

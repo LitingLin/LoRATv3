@@ -44,6 +44,11 @@ def get_current_worker_info() -> Optional[WorkerInfo]:
     return __worker_info
 
 
+def set_current_worker_info(worker_info: Optional[WorkerInfo]):
+    global __worker_info
+    __worker_info = worker_info
+
+
 def _set_worker_info(worker_id: int, num_local_workers: int, rank: int, world_size: int, epoch: int, is_train: bool,
                      seed: int, in_background_process: bool, output_path: Optional[str]):
     rng_seed = (seed, rank, epoch, int(is_train))

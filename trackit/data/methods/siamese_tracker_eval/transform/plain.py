@@ -21,10 +21,7 @@ class SiameseTrackerEval_PlainDataTransform(SiameseTrackerEval_DataTransform):
     def __call__(self, task: SiameseTrackerEvalDataWorker_Task) -> TrackerEvalData_TaskDesc:
         init_frame_data = None
         if task.do_tracker_init is not None:
-            z = task.do_tracker_init.get_image()
-            z = torch.from_numpy(z)
-            z = torch.permute(z, (2, 0, 1))
-            z = z.to(self.device).to(torch.float32)
+            z = self._to_device(task.do_tracker_init.get_image()).to(torch.float32)
             z.div_(255.)
             self.image_normalize_transform_(z)
             z = z.to(self.dtype)
@@ -47,10 +44,7 @@ class SiameseTrackerEval_PlainDataTransform(SiameseTrackerEval_DataTransform):
 
         track_frame_data = None
         if task.do_tracker_track is not None:
-            x = task.do_tracker_track.get_image()
-            x = torch.from_numpy(x)
-            x = torch.permute(x, (2, 0, 1))
-            x = x.to(self.device).to(torch.float32)
+            x = self._to_device(task.do_tracker_track.get_image()).to(torch.float32)
             x.div_(255.)
             self.image_normalize_transform_(x)
             x = x.to(self.dtype)
@@ -61,3 +55,7 @@ class SiameseTrackerEval_PlainDataTransform(SiameseTrackerEval_DataTransform):
         return TrackerEvalData_TaskDesc(task.task_index, task.do_task_creation,
                                         init_frame_data, track_frame_data,
                                         task.do_task_finalization)
+
+    def _to_device(self, image: torch.Tensor) -> torch.Tensor:
+        """a frame on the host is moved to the transform's device; a frame on a device stays there"""
+        return image.to(self.device) if image.device.type == 'cpu' else image

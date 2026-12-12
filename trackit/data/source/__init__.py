@@ -1,6 +1,7 @@
 from __future__ import annotations
 from typing import Optional, Tuple, Mapping, Any
 import numpy as np
+import torch
 
 
 class TrackingDataset_RawFrame:
@@ -8,6 +9,10 @@ class TrackingDataset_RawFrame:
     # C=3, RGB
     def get(self) -> np.ndarray:
         raise NotImplementedError()
+
+    def get_tensor(self) -> torch.Tensor:
+        """(C, H, W) uint8 RGB on the frame's device, not necessarily contiguous; by default a view of get()"""
+        return torch.from_numpy(self.get()).permute(2, 0, 1)
 
     def prefetch(self):
         pass

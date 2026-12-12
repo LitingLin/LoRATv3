@@ -167,6 +167,45 @@ Register an account at [wandb](https://wandb.ai/), then login with the command b
 ```shell
 wandb login
 ```
+## Tracking with Released Models
+The models in [Results](#results) are on the Hugging Face Hub: [l-lt/LoRATv3-B224](https://huggingface.co/l-lt/LoRATv3-B224) and [l-lt/LoRATv3-L378](https://huggingface.co/l-lt/LoRATv3-L378).
+### Python
+In the root folder of this repository:
+```python
+from trackit.core.runtime.application.tracker import Tracker
+
+tracker = Tracker.from_pretrained('l-lt/LoRATv3-B224')  # device='cuda' by default; pass device='mps' on a Mac
+tracker.init(image, bbox)  # the first frame and the target's box
+x, y, w, h = tracker.track(image)  # every later frame, in order
+```
+`image` is a (3, H, W) `torch.uint8` RGB tensor on any device (a frame on the tracker's device is not copied to the host); `bbox` is `[x, y, w, h]` (top-left corner, width and height, in pixels). Call `init` again to track another target, and `tracker.close()` to free the model.
+### Video file
+```shell
+pip install av
+python track_video_hf.py l-lt/LoRATv3-B224 cat.mp4 --box=100,200,50,80 --output cat_boxes.txt
+```
+The first argument is the model, a repository above or a folder from `export_tracker_hf.py`; `--box` is the target in the first frame (`x,y,w,h`, as `bbox` above); `cat_boxes.txt` gets one `x,y,w,h` line per frame. `--device` sets the device (default `cuda`; `mps` on a Mac).
+### GUI
+```shell
+pip install PyQt6 av
+python track_gui_hf.py l-lt/LoRATv3-B224
+```
+Open a video file or a camera, draw a box around the target and press Track. The model and `--device` are given as for `track_video_hf.py`.
+### Your own model
+A model trained with this repository, with its config (`config/<method>/<config>`):
+```python
+tracker = Tracker.from_config('LoRATv3', 'B-224', '/path/to/model.safetensors')
+```
+```shell
+python track_video.py LoRATv3 B-224 cat.mp4 --weight_path /path/to/model.safetensors --box=100,200,50,80 --output cat_boxes.txt
+python track_gui.py LoRATv3 B-224 --weight_path /path/to/model.safetensors
+```
+or as a folder, which `Tracker.from_pretrained`, `track_video_hf.py` and `track_gui_hf.py` take in place of a repository:
+```shell
+python export_tracker_hf.py LoRATv3 B-224 --weight_path /path/to/model.safetensors --output_dir /path/to/folder
+```
+To publish the folder on the Hugging Face Hub, run `hf upload your-name/your-model /path/to/folder` after `hf auth login`.
+`--mixin_config` and `--seed` work as for `main.py`. The other methods in `config/` work the same way: after the mixins, the mixin config `tracker` ([config/_mixin/tracker.yaml](config/_mixin/tracker.yaml)) makes the tracker's config (`config.json` of the folder): `run.type` `tracker`, the evaluation data branch (`run.data.eval`) as `run.data`, with the frames given one at a time (data source and sampler `live`, batch size 1, no data workers), and the test runner (`run.runner.test`) as `run.runner`. A method or a config can have its own `tracker.yaml` (in `config/<method>/_mixin/` or `config/<method>/<config>/mixin/`), or `--tracker_mixin_config` names another one.
 ## Training & Evaluation
 
 Note: Our code performs evaluation automatically when model training is complete.
