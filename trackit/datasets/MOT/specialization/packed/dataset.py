@@ -84,7 +84,7 @@ class MultipleObjectTrackingDatasetFrame_Packed:
 
     def get_image_bytes_view(self) -> memoryview:
         """Zero-copy view of the encoded image file inside the mapping; decoding is left to the data pipeline.
-        The locator row is read here (negative frame indices count from the end), nothing is copied."""
+        The locator row is read here, nothing is copied."""
         return self.image_locator.get_blob_view(self.index_of_frame)
 
     def get_image_size(self):
@@ -281,6 +281,8 @@ class MultipleObjectTrackingDatasetSequence_Packed:
 
     def get_frame(self, index: int):
         frame_attribute = self.sequence_attributes['frames'][index]
+        if index < 0:
+            index += len(self)
         object_attributes_index_range = frame_attribute['object_attributes_index_range']
         if self.sequence_image_size_matrix is None:
             image_size = self.sequence_attributes['frame_size']

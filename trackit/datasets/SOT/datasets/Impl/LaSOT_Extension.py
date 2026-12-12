@@ -37,7 +37,7 @@ def construct_LaSOT_Extension(constructor: SingleObjectTrackingDatasetConstructo
                 out_of_view_file_path = os.path.join(sequence_path, 'out_of_view.txt')
                 is_out_of_view_flags = np.loadtxt(out_of_view_file_path, dtype=np.bool_, delimiter=',')
                 image_folder_path = os.path.join(sequence_path, 'img')
-                if len(bounding_boxes) != len(is_fully_occluded_flags) != len(is_out_of_view_flags):
+                if not len(bounding_boxes) == len(is_fully_occluded_flags) == len(is_out_of_view_flags):
                     raise Exception('annotation length mismatch in {}'.format(sequence_path))
 
                 image_file_names = tuple(f'{i + 1:08d}.jpg' for i in range(len(bounding_boxes)))

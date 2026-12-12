@@ -57,10 +57,10 @@ storage can pin the tables every access starts from (the item boundaries and, th
 index matrix) with mlock(); where that is not permitted (RLIMIT_MEMLOCK) they are only warmed up. The blob
 file's data section is read with os.pread() (one request per file, the GIL released meanwhile; where os.pread is
 missing, as on Windows, the range is copied out of the mapping) and carries MADV_RANDOM / POSIX_FADV_RANDOM, so a
-read fetches exactly the requested range. Its index section is only
-touched by the metadata builder (locate()). Pickling a storage or a blob store only carries the file path
-(see __getstate__), so DataLoader workers started with 'spawn' re-open the files instead of receiving a copy
-of their contents.
+read fetches exactly the requested range. Its key list and entry table are only touched by the metadata builder
+(locate()); the attributes after them are read when the file is opened. Pickling a storage or a blob store only
+carries the file path (see __getstate__), so DataLoader workers started with 'spawn' re-open the files instead of
+receiving a copy of their contents.
 """
 import ctypes
 import ctypes.util
@@ -531,7 +531,7 @@ class BlobStore(_MappedFile):
                     return bytes(self._view[begin: begin + length])
                 time.sleep(delay)
                 continue
-            if not piece:  # a short read only happens at EOF or on interruption; both are reported
+            if not piece:  # end of file inside the range: the file got shorter after it was opened
                 raise EOFError(f'{self.path}: short read of range [{offset}, {offset + length}): got {read} bytes')
             pieces.append(piece)
             read += len(piece)

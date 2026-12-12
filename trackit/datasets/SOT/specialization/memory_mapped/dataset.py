@@ -125,8 +125,10 @@ class SingleObjectTrackingDatasetSequence_MemoryMapped:
         return self.sequence_attributes['category_id']
 
     def __getitem__(self, index: int):
-        if index >= len(self):
-            raise IndexError
+        if not -len(self) <= index < len(self):
+            raise IndexError(index)
+        if index < 0:
+            index += len(self)
         if self.image_size_matrix is not None:
             image_size = self.image_size_matrix[index, :]
         else:

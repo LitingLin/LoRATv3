@@ -270,6 +270,8 @@ class MultipleObjectTrackingDatasetSequence_MemoryMapped:
 
     def get_frame(self, index: int):
         frame_attribute = self.sequence_attributes['frames'][index]
+        if index < 0:
+            index += len(self)
         object_attributes_index_range = frame_attribute['object_attributes_index_range']
         if self.sequence_image_size_matrix is None:
             image_size = self.sequence_attributes['frame_size']

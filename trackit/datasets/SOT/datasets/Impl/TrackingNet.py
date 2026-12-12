@@ -8,7 +8,7 @@ def construct_TrackingNet(constructor: SingleObjectTrackingDatasetConstructor, s
     data_split = seed.data_split
     enable_set_ids = seed.enable_set_ids
     sequence_category_mapping_file_path = seed.sequence_category_mapping_file_path
-    if enable_set_ids is not None and len(data_split) != 1 and data_split[0] != 'train':
+    if enable_set_ids is not None and data_split != ('train',):
         raise Exception("unsupported configuration")
 
     sequence_name_class_map = {}

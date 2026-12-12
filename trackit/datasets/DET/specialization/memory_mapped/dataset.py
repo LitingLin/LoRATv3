@@ -66,8 +66,10 @@ class DetectionDatasetImage_MemoryMapped:
         return self.image_attributes['size']
 
     def __getitem__(self, index: int):
-        if index >= len(self):
-            raise IndexError
+        if not -len(self) <= index < len(self):
+            raise IndexError(index)
+        if index < 0:
+            index += len(self)
         bounding_box = self.bounding_box_matrix[index, :] if self.bounding_box_matrix is not None else None
         bounding_box_validity_flag = self.bounding_box_validity_flag_vector[index] if self.bounding_box_validity_flag_vector is not None else None
         object_category_id = self.object_category_id_vector[index].item() if self.object_category_id_vector is not None else None

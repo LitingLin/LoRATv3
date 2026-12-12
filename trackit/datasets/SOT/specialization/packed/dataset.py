@@ -42,7 +42,7 @@ class SingleObjectTrackingDatasetFrame_Packed:
 
     def get_image_bytes_view(self) -> memoryview:
         """Zero-copy view of the encoded image file inside the mapping; decoding is left to the data pipeline.
-        The locator row of this frame is read here (negative frame indices count from the end), nothing is copied."""
+        The locator row of this frame is read here, nothing is copied."""
         return self.image_locator.get_blob_view(self.frame_index)
 
     def has_bounding_box(self):
@@ -136,10 +136,11 @@ class SingleObjectTrackingDatasetSequence_Packed:
         return self.sequence_attributes['category_id']
 
     def __getitem__(self, index: int):
-        # same range as the plain variant's list indexing of the per-frame attributes: negative indices count
-        # from the end, anything else out of range raises
+        # negative indices count from the end
         if not -len(self) <= index < len(self):
             raise IndexError(index)
+        if index < 0:
+            index += len(self)
         if self.image_size_matrix is not None:
             image_size = self.image_size_matrix[index, :]
         else:

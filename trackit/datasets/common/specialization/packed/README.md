@@ -80,7 +80,8 @@ read by every item lookup) and the dataset's index matrix (item 1). `PackedDatas
 resident_index_tables=True)` pins exactly these two through `storage.lock_item_boundaries()` and
 `storage.lock_item(1)`, which `mlock()` the pages holding them. They are faulted in once and can not be evicted,
 and since they are file backed there is one physical copy for all processes using the file (about 8 bytes per
-item plus 24 bytes per row, pinned once per host rather than copied per worker). When locking is not permitted
+item plus 8 bytes per index matrix column per row: 24 / 48 / 48 / 72 bytes for CLS / DET / SOT / MOT, pinned
+once per host rather than copied per worker). When locking is not permitted
 (`RLIMIT_MEMLOCK`, commonly 64 KB in containers) or `mlock` is unavailable, the pages are only warmed up with
 `MADV_WILLNEED` and a touch. `dataset.index_tables_residency` tells which happened per table (`'locked'`,
 `'warmed'`, `'none'`) and `dataset.index_tables_resident_fraction()` reports the share of resident pages through
@@ -140,14 +141,13 @@ All of them share the same skeleton:
 * **Per sequence (SOT, MOT)**: one `int64 (number_of_frames, 2)` table per sequence, row = frame index.
   `dataset[i]` wraps the sequence's item in a `BlobLocator` (header parse only, like the other per-sequence
   items); the row is read inside `frame.get_image_bytes()` / `get_image_bytes_view()`. Negative frame indices
-  count from the end for the image bytes, bounding box and size; the frame attribute tree is keyed by non-negative
-  frame indices, exactly as in the plain variant.
+  count from the end, as in the plain variant.
 
 ### Index matrix columns
 
 Columns before the locator column are those of the plain `memory_mapped` variant, in the same order; a `-1` cell
-means the item is absent. Bounding box matrices are `int64` or `float64` following the dataset context, with
-`-1` / `NaN` rows for objects or frames without a box.
+means the item is absent. Bounding box matrices are `int64` or `float64` following the dataset context; an object
+or frame without a box has validity flag `False` and a `-1` row (`NaN` in a `float64` SOT or DET matrix).
 
 **CLS** (`ImageClassificationDataset_Packed`)
 
@@ -261,7 +261,8 @@ blob stem = get_dataset_cache_file_stem(name, splits, extra_flags, None)      # 
 `.pkl` / `.np` caches use (`trackit/datasets/cache/<Type>/filtered/<stem>.np`), so the `.meta` of a yaml entry has
 the same name as its `.np` cache. A stem reads `<name>[-<split>][-<extra flags joined by +>]-<md5>`, slugified
 (lower case, `+` and every other non `[a-z0-9_-]` character removed, runs of `-` / spaces collapsed to one `-`);
-the md5 covers `name`, `str(filters)` (when there are any) and `str(extra_flags)` (when there are any).
+the md5 covers `name`, `str(filters)` (when there are any) and `str(extra_flags)` (a tuple, `()` for a seed
+without flags).
 
 | Changing ... | Effect |
 | --- | --- |

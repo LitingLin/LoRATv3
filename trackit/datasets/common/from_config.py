@@ -80,7 +80,7 @@ class DatasetSpec:
     """One entry of a dataset list yaml, resolved: the seeds it instantiates (one per split) and the filters that
     apply to it (the entry's own filters followed by the yaml's global filters; None when there are none).
 
-    The factories are created lazily and cached: memory_mapped_factory() gives the original typed DatasetFactory
+    The factories are created lazily and cached: memory_mapped_factory() gives the typed memory-mapped DatasetFactory
     (.np caches), packed_factory() the typed *_Packed factory (.meta / .blob files). Both expand the seeds
     the same way, so factory.factories[i] of either refers to the same (seed, split)."""
 
@@ -157,7 +157,7 @@ def iter_dataset_specs(config: dict) -> Iterator[DatasetSpec]:
 
 
 def iter_dataset_factories(config: dict) -> Iterator[Tuple[object, Optional[list], dict]]:
-    """Compatibility shim: (memory-mapped DatasetFactory, filters, entry) per entry, see iter_dataset_specs."""
+    """(memory-mapped DatasetFactory, filters, entry) per entry, see iter_dataset_specs."""
     for spec in iter_dataset_specs(config):
         yield spec.memory_mapped_factory(), spec.filters, spec.entry
 
