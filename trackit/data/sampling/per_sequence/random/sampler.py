@@ -28,16 +28,15 @@ class RandomSequencePicker:
         dataset_indices = []
         sequence_indices = []
         for index, (dataset_num_sequences, dataset_sampled_size) in enumerate(zip(self.dataset_lengths, self.dataset_sampled_size_list)):
-            current_dataset_indices = []
+            # shuffled rounds over the dataset's sequences (each once per round), cut to dataset_sampled_size
             indices = np.arange(dataset_num_sequences, dtype=np.int64)
-            current_size = 0
-            while current_size < dataset_sampled_size:
+            current_dataset_indices = [indices[:0]]  # an empty int64 array: a dataset given no samples yields none
+            # ceil(dataset_sampled_size / dataset_num_sequences) rounds (a dataset without sequences raises)
+            for _ in range(-(-int(dataset_sampled_size) // dataset_num_sequences)):
                 current_indices = copy.copy(indices)
                 self.rng_engine.shuffle(current_indices)
                 current_dataset_indices.append(current_indices)
-                current_size += len(indices)
-            current_dataset_indices = np.concatenate(current_dataset_indices)
-            current_dataset_indices = current_dataset_indices[: dataset_sampled_size]
+            current_dataset_indices = np.concatenate(current_dataset_indices)[: dataset_sampled_size]
             dataset_indices.append(np.full((dataset_sampled_size,), index, dtype=np.int64))
             sequence_indices.append(current_dataset_indices)
         dataset_indices = np.concatenate(dataset_indices)

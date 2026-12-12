@@ -178,7 +178,7 @@ def _do_siamfc_pair_sampling(length: int, frame_range: Optional[int], mask: np.n
         elif len(right_candidate_indices) < num_search_frames:
             x_indexes = list(rng_engine.choice(left_candidate_indices, size=num_search_frames))
         else:
-            if rng_engine.random() < 0.5:  # the per-sample generator, as the temporal samplers do: reproducible for a seed
+            if rng_engine.random() < 0.5:
                 x_indexes = list(rng_engine.choice(left_candidate_indices, size=num_search_frames))
             else:
                 x_indexes = list(rng_engine.choice(right_candidate_indices, size=num_search_frames))

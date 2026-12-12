@@ -137,11 +137,11 @@ def _do_siamfc_pair_sampling(length: int, frame_range: Optional[int], mask: Opti
     :param sampling_method: causal or interval
     :param rng_engine: random number generator (numpy)
     :return:
-        Union(Tuple(int, int), int)
-            Tuple(int, int): (z_index, x_index), when a match search frame is found
-            int: z_index, when no match search frame is found
+        Union(Tuple(int, int), Tuple(int))
+            Tuple(int, int): (z_index, x_index), when a search frame is found
+            Tuple(int): (z_index,), when no search frame is found
     '''
-    assert frame_range > 0 or frame_range is None
+    assert frame_range is None or frame_range > 0
     if z_mask is None:
         z_mask = mask
     z_index = _get_random_index(length, z_mask, rng_engine)

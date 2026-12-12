@@ -26,9 +26,9 @@ class SiamFCCroppingParameter:
     scale_jitter_factor: float = 0.
     translation_jitter_factor: float = 0.
     output_min_object_size_in_pixel: np.ndarray = field(default_factory=lambda: np.array((0., 0.)))  # (width, height)
-    output_min_object_size_in_ratio: float = 0.  # (width, height)
+    output_min_object_size_in_ratio: float = 0.  # the box's area in the crop / the crop's area
     output_max_object_size_in_pixel: np.ndarray = field(default_factory=lambda: np.array((float("inf"), float("inf"))))  # (width, height)
-    output_max_object_size_in_ratio: float = 1.  # (width, height)
+    output_max_object_size_in_ratio: float = 1.  # the box's area in the crop / the crop's area
     interpolation_mode: str = 'bilinear'
     interpolation_align_corners: bool = False
     backend: str = 'torch'  # 'torch': apply_siamfc_cropping (pixel aligned); 'cv2': apply_siamfc_cropping_cv2 (warpAffine)

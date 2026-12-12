@@ -71,7 +71,7 @@ def _has_template_window(length: int, max_template_gap: int, mask: Optional[np.n
     return bool((others >= num_template_frames).any())
 
 
-def _do_tuplet_sampling(length: int, max_template_gap: Optional[int], mask: np.ndarray,
+def _do_tuplet_sampling(length: int, max_template_gap: int, mask: np.ndarray,
                         sampling_method: TupletSamplingMethod,
                         rng_engine: np.random.Generator = np.random.default_rng(),
                         auto_extend_step: int = 5,
@@ -98,7 +98,7 @@ def _do_tuplet_sampling(length: int, max_template_gap: Optional[int], mask: np.n
     :return: (template frame indices, search frame indices), lists of num_template_frames and num_search_frames
         indices
     '''
-    assert max_template_gap > 0 or max_template_gap is None
+    assert max_template_gap > 0
     cnt = 0
     while True:
         base_z_index = _get_random_index(length, mask, rng_engine)
@@ -112,7 +112,6 @@ def _do_tuplet_sampling(length: int, max_template_gap: Optional[int], mask: np.n
             return [base_z_index]*num_template_frames, [base_z_index]*num_search_frames  # drawing again never ends
 
         if len(z_candidate_indices) == 0:
-            print("z_candidate_indices is empty! Try again.")
             continue
 
         if len(z_candidate_indices) < num_template_frames:
@@ -142,7 +141,7 @@ def _do_tuplet_sampling(length: int, max_template_gap: Optional[int], mask: np.n
             x_indexes = list(rng_engine.choice(left_candidate_indices, size=num_search_frames))
         else:
             # 随机
-            if rng_engine.random() < 0.5:  # the per-sample generator, as the temporal samplers do: reproducible for a seed
+            if rng_engine.random() < 0.5:
                 x_indexes = list(rng_engine.choice(left_candidate_indices, size=num_search_frames))
             else:
                 x_indexes = list(rng_engine.choice(right_candidate_indices, size=num_search_frames))
@@ -157,7 +156,7 @@ def _do_tuplet_sampling(length: int, max_template_gap: Optional[int], mask: np.n
 
 def get_random_positive_training_tuplet_from_track(
         track: TrackingDataset_Track,
-        max_template_gap: Optional[int], sampling_method: TupletSamplingMethod,
+        max_template_gap: int, sampling_method: TupletSamplingMethod,
         rng_engine: np.random.Generator,
         auto_extend_step: int = 5,
         auto_extend_max_retry_count: int = 20,

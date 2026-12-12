@@ -84,7 +84,7 @@ class TrainingTupletSampler:
         """A negative sample: the positive's templates, a search frame or crop the target is not in (see
         TupletNegativeSamplingMethod); the method is drawn with the configured weights renormalized over the
         methods available for this target (target_absent: an absent frame in the search window; other_object: a
-        single-image track in a sequence with other tracks; target_displaced: always)"""
+        single-image sequence with other tracks; target_displaced: always)"""
         absent_frames = None
         available = []
         for method, weight in zip(self.negative_sample_generation_methods,
@@ -95,7 +95,7 @@ class TrainingTupletSampler:
                 if absent_frames is None:
                     continue
             elif method == TupletNegativeSamplingMethod.other_object:
-                if len(track) != 1 or sequence.get_number_of_tracks() < 2:
+                if len(sequence) != 1 or sequence.get_number_of_tracks() < 2:
                     continue
             available.append((method, weight))
         assert len(available) > 0, 'negative_sample.methods: none available for this target (target_displaced always is)'

@@ -154,23 +154,18 @@ def _do_training_sample_sampling(num_samples: int,
                              frame_range_auto_extend_max_retry_count: int = 10,
                              disable_frame_range_if_not_found: bool = False):
     '''
+    :param num_samples: number of frame indices to sample
     :param length: length of the sequence
     :param frame_range:
-         when sampling_method == causal:
-            z_index ---------------> x_index
-                    max frame_range
-         when sampling_method == interval:
             x_index <-------------- z_index --------------> x_index
                     max frame_range         max frame_range
+        z_index is a random valid frame; the num_samples x_index are drawn (with replacement) from the valid frames in
+        this range, z_index included. None: the whole sequence
     :param mask: validity mask
-    :param sampling_method: causal or interval
     :param rng_engine: random number generator (numpy)
-    :return:
-        Union(Tuple(int, int), int)
-            Tuple(int, int): (z_index, x_index), when a match search frame is found
-            int: z_index, when no match search frame is found
+    :return: the num_samples frame indices, None when the sequence has no valid frame
     '''
-    assert frame_range > 0 or frame_range is None
+    assert frame_range is None or frame_range > 0
     z_index = _get_random_index(length, mask, rng_engine)
 
     if z_index is None:
