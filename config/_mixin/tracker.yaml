@@ -24,8 +24,6 @@
     batch_size: 1
     num_workers: 0
     num_io_threads: 0
-- path: "run.data.transform.decode_on_device"
-  value: false
 - path: "run.data"
   action: "remove"
   value: "result_collector"
