@@ -87,7 +87,7 @@ while [[ "$#" -gt 0 ]]; do
         --sweep_run_times) sweep_run_times=$2; shift ;;
         --sweep_id) sweep_id="$2"; shift ;;
         --run_id) run_id="$2"; shift ;;
-        --branch) git_branch="$2"; shift ;;
+        --branch) git_branch="$2"; use_git=true; shift ;;
         --mixin|--mixin_config) mixin_config+=("$2"); shift ;;
         --nnodes) NUM_NODES=$2; shift ;;
         --instance) instance_id=$2; shift ;;
@@ -98,7 +98,7 @@ while [[ "$#" -gt 0 ]]; do
         --disable_ib) disable_ib=true ;;
         --enable_ib) disable_ib=false ;;
         --weight_path) weight_paths+=("$2"); shift ;;
-        --checkout) git_commit_hash="$2"; shift ;;
+        --checkout) git_commit_hash="$2"; use_git=true; shift ;;
         --disable_file_logging) disable_file_logging=true ;;
         --enable_file_logging) disable_file_logging=false ;;
         --enable_profiling) enable_profiling=true ;;

@@ -62,10 +62,8 @@ _JPEG_SIGNATURE = b'\xff\xd8\xff'
 
 def _get_jpeg_bytes(frame_context) -> Optional[bytes]:
     """The frame's file bytes when the source keeps them and they are JPEG (what the device-side decoder handles).
-    A sequential (SOF0 / SOF1) grayscale JPEG gets its sampling factor set to 1x1: nvjpeg decodes a 2x2 factor to
-    misplaced 8x8 blocks (the frames of 19 OTB100 sequences), while a single-component scan is coded one 8x8 block per
-    MCU whatever the factor (T.81 A.2.2), so no pixel changes. Progressive files (decoded correctly), invalid factors
-    and bytes whose frame header does not parse are shipped as they are."""
+    A sequential (SOF0 / SOF1) grayscale JPEG gets sampling factors 1x1 before GPU decoding; its pixels are unchanged.
+    Progressive files, invalid factors and bytes whose frame header does not parse are shipped as they are."""
     if frame_context.get_raw_bytes is None:
         return None
     raw_bytes = frame_context.get_raw_bytes()

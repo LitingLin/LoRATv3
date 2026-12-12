@@ -62,12 +62,11 @@ def build_datasets_from_config(config: dict, **extra_constructor_params):
     """One dataset per (entry, split) of the dataset list yaml.
 
     For every split a prebuilt packed dataset (<stem>.meta plus the <base stem>.blob it refers to, both
-    looked up in consts.yaml `dataset_paths`) is tried first; when there is none the original memory-mapped
-    factory is used exactly as before (.np cache / raw data). When neither is available (raw path not
-    configured) a RuntimeError names the expected files and the searched directories. extra_constructor_params are forwarded to the memory-mapped factory
-    (cache_base_format=..., dump_human_readable=...); cache_base_format defaults to True like the typed
-    DatasetFactory.construct the original builder went through, so a build from raw data still writes the
-    unfiltered / filtered base .pkl caches."""
+    looked up in consts.yaml `dataset_paths`) is tried first; when there is none, the memory-mapped dataset is
+    loaded from its .np cache or built from the raw data. When neither is available (raw path not configured) a
+    RuntimeError names the expected files and the searched directories. Keyword arguments: cache_base_format
+    (default True: a build from raw data also writes the unfiltered / filtered base .pkl caches),
+    dump_human_readable (default False), packed_dataset_search_dirs (replaces the consts.yaml lookup)."""
     constructor_params = parse_constructor_params(config)
     constructor_params.update(extra_constructor_params)
     cache_meta_data = constructor_params.pop('cache_base_format', True)
@@ -87,7 +86,7 @@ def build_datasets_from_config(config: dict, **extra_constructor_params):
     datasets = []
     for spec in iter_dataset_specs(config):
         sc = spec.packed_factory()
-        mm = None  # the original memory-mapped factory is only created when a split has no packed dataset
+        mm = None  # the memory-mapped factory is only created when a split has no packed dataset
         print(f'Loading {", ".join(factory.get_dataset_name() for factory in sc.factories)}...', end='')
         for index, sc_factory in enumerate(sc.factories):
             dataset = sc_factory.try_load(spec.filters, search_dirs) if search_dirs else None

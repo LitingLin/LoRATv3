@@ -14,9 +14,9 @@ separately. A <stem>.json manifest is written next to every file.
 
 An existing blob file that loads and matches (name, split, extra flags, version) is reused (--rebuild-blob
 rebuilds it from the raw data); an existing metadata file that loads, matches (..., filters) and refers to that
-blob file is skipped (--overwrite rebuilds it; a metadata build reads no image, it takes seconds). One item
-failing (unreadable image, ...) is reported and the others continue; the exit code is the number of failed
-items. This script never initializes torch.distributed, the random seeds or wandb.
+blob file is skipped (--overwrite rebuilds it). One item failing (unreadable image, ...) is reported and the
+others continue; the exit code is the number of failed items. This script never initializes torch.distributed,
+the random seeds or wandb.
 """
 import argparse
 import datetime

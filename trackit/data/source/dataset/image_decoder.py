@@ -30,11 +30,8 @@ class ImageDcoder(TrackingDataset_RawFrame):
 
 
 class PackedDatasetImageDecoder(TrackingDataset_RawFrame):
-    """Raw frame of a packed dataset (.meta + .blob). The encoded image is read with frame.get_image_bytes():
-    one pread of the whole file out of the blob file, no GIL held while the kernel reads (see BlobStore.get). That beats decoding
-    from the zero-copy view of the mapping (frame.get_image_bytes_view()) even when the pages are cached: the
-    view has to be faulted into this process page by page, the pread is one copy. After prefetch() the object
-    carries only the bytes and pickles cheaply between processes."""
+    """Raw frame of a packed dataset (.meta + .blob): the encoded image comes from frame.get_image_bytes()
+    (BlobStore.get). After prefetch() the object carries only the bytes and pickles cheaply between processes."""
     def __init__(self, frame):
         self._frame = frame
         self._raw_bytes = None

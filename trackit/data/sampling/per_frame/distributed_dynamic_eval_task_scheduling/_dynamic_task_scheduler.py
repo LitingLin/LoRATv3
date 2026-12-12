@@ -58,7 +58,7 @@ class DynamicTaskScheduler:
 
     def get_next(self, rank_id: int, rank_iteration: int) -> Optional[Tuple[int, int]]:
         batch = self.get_next_batch(rank_id, rank_iteration, 1)
-        if len(batch) == 0:
+        if batch is None:
             return None
         else:
             return batch[0]
