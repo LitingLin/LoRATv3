@@ -80,7 +80,7 @@ def apply_siamfc_cropping(
     """SiamFC crop of one (C, H, W) image: the pixel-aligned source region (compute_scale_and_translate_boxes) is
     resized into the output image (crop_and_resize_pixel_aligned_), the rest of the output is filled with image_mean.
     Only the source region is converted to the compute dtype, so a uint8 frame straight from the decoder is cropped
-    without converting the whole frame; a floating point image is processed exactly as before.
+    without converting the whole frame; a floating point image is resized in its own dtype.
     The batched form of the same crop, for a pipeline that curates many frames per step, is
     compute_siamfc_cropping_boxes + one crop_and_resize_pixel_aligned_ per frame.
 

@@ -43,7 +43,7 @@ class TaskContext:
         return epoch_output_path
 
 
-__task_context: Optional[TaskContext]
+__task_context: Optional[TaskContext] = None
 
 
 def get_current_task_context() -> Optional[TaskContext]:

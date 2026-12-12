@@ -208,7 +208,7 @@ def compute_scale_and_translate_boxes(image_sizes: np.ndarray, output_size: np.n
     # float32 on purpose: keeps the result bit-identical with the torch.float path in scale_and_translate
     input_bbox_float = input_bbox.astype(np.float32)
     output_bbox_float = output_bbox.astype(np.float32)
-    with np.errstate(divide='ignore', invalid='ignore'):  # degenerate (invalid) boxes yield inf / nan, as before
+    with np.errstate(divide='ignore', invalid='ignore'):  # degenerate (invalid) boxes yield inf / nan
         adjusted_scale = (output_bbox_float[:, 2:] - output_bbox_float[:, :2]) / (
                 input_bbox_float[:, 2:] - input_bbox_float[:, :2])
         adjusted_translation = output_bbox_float[:, :2] - input_bbox_float[:, :2] * adjusted_scale

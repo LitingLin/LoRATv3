@@ -76,7 +76,7 @@ def _is_subpath(path: str, base_path: str) -> bool:
     Check if 'path' is a subpath of 'base_path' in a platform-independent way.
     """
     try:
-        # Get absolute paths to handle symbolic links and relative paths
+        # absolute paths, so that relative paths compare
         abs_path = os.path.abspath(path)
         abs_base_path = os.path.abspath(base_path)
 

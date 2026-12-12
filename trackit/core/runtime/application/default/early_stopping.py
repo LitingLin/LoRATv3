@@ -16,7 +16,7 @@ class EarlyStoppingManager:
         Args:
             metric_name (str): The name of the metric to monitor (e.g., 'val_loss').
             mode (str, optional): The mode for monitoring the metric.
-                Can be 'max' or 'min'. Defaults to 'max'.
+                Can be 'max' or 'min'. Defaults to 'min'.
             patience (int, optional): The number of epochs to wait for improvement
                 before stopping. Defaults to 10.
         """

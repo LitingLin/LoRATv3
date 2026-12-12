@@ -31,7 +31,7 @@ def build_default_optimization_modules(model: torch.nn.Module, criterion: Option
         max_grad_norm = None
 
     lr_scheduler_per_iteration, lr_scheduler_per_epoch, lr_warmup_steps = build_lr_scheduler(optimization_config, optimizer, lr, num_epochs, num_iterations_per_epoch, grad_accumulation_steps)
-    weight_decay_scheduler_per_iteration, weight_decay_scheduler_per_epoch = build_weight_decay_scheduler(optimization_config, optimizer, weight_decay, num_epochs, num_iterations_per_epoch)
+    weight_decay_scheduler_per_iteration, weight_decay_scheduler_per_epoch = build_weight_decay_scheduler(optimization_config, optimizer, weight_decay, num_epochs, num_iterations_per_epoch, grad_accumulation_steps)
 
     amp_parameter_updater, amp_auto_cast_fn = build_parameter_updater(optimization_config['auto_mixed_precision'], max_grad_norm, device, torch_compile_options.compiled_autograd)
 

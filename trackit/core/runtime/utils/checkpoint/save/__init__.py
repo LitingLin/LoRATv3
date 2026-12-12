@@ -165,9 +165,8 @@ def _on_folder_moved(dumped_file_paths: _DumpedFilePaths, folder_path: str, new_
 
 
 def _remove_tree(folder_path: str) -> bool:
-    # A folder may hold a file that is still open, such as the model file a model manager loaded and holds. Where an
-    # open file cannot be removed (Windows) or keeps its folder (NFS), the removal fails: the folder is left and the
-    # dumper goes on with a warning.
+    # A folder may hold an open file (a model file the model manager holds). Where that blocks removal (Windows, NFS),
+    # the folder is left with a warning; a best dumper with top_k >= 2 that then moves another folder onto it raises.
     try:
         shutil.rmtree(folder_path)
         return True

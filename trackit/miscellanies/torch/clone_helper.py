@@ -27,7 +27,6 @@ def clone_module_with_shared_parameters_and_buffers(module_to_clone: nn.Module) 
 
     Args:
         module_to_clone (nn.Module): The PyTorch module to clone.
-                                     The original name in the prompt was `model`.
 
     Returns:
         nn.Module: A new module instance whose parameters and buffers are

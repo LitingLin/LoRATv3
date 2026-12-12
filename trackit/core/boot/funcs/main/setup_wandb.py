@@ -42,11 +42,12 @@ def setup_wandb(args, network_config: dict, notes: str, extra_tags: list | None 
         config = flatten(network_config, reducer='dot', enumerate_types=(list,))
         config['git_version'] = get_app_version_string()
 
+        rank_suffix = ''
         if hasattr(args, 'wandb_distributed_aware') and args.wandb_distributed_aware and is_dist_initialized():
             group = run_id
-            run_id = run_id + f'-rank{get_rank() // get_local_world_size()}.{get_local_rank()}'
+            rank_suffix = f'-rank{get_rank() // get_local_world_size()}.{get_local_rank()}'
 
-        wandb_id_max_length = 128
+        wandb_id_max_length = 128 - len(rank_suffix)
         if len(run_id) > wandb_id_max_length:
             from datetime import datetime
             datetime_str_format = "%Y.%m.%d-%H.%M.%S-%f"
@@ -59,7 +60,8 @@ def setup_wandb(args, network_config: dict, notes: str, extra_tags: list | None 
             except ValueError:
                 datetime_str = datetime.strftime(datetime.now(), datetime_str_format)
             run_id = run_id[:wandb_id_max_length - len(datetime_str) - 1] + '-' + datetime_str
-            print(f'warning(wandb): id is too long, shorten to {run_id}')
+            print(f'warning(wandb): id is too long, shorten to {run_id + rank_suffix}')
+        run_id += rank_suffix
 
     wandb_instance = wandb.init(project=project, tags=tags, config=config, force=True, job_type='train', id=run_id,
                                 mode=mode, dir=output_dir, group=group, notes=notes, resume='auto')

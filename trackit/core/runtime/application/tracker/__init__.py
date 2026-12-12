@@ -59,14 +59,6 @@ class _ResultSink(MainProcessDataPipeline):
         return outputs
 
 
-def _get_current_task_context():
-    from trackit.core.runtime.context.task import get_current_task_context
-    try:
-        return get_current_task_context()
-    except NameError:  # never set
-        return None
-
-
 class _Session:
     """The model, the data pipeline and the runner in one evaluation epoch, from creation to close(). Its contexts are
     the current ones only while it runs."""
@@ -139,11 +131,11 @@ class _Session:
     @contextlib.contextmanager
     def _activated(self):
         from trackit.core.runtime.context.epoch import get_current_epoch_context, set_current_epoch_context
-        from trackit.core.runtime.context.task import set_current_task_context
+        from trackit.core.runtime.context.task import get_current_task_context, set_current_task_context
         from trackit.data.context import get_current_data_context, set_current_data_context
         from trackit.data.context.worker import get_current_worker_info, set_current_worker_info
         from trackit.runners.context import get_current_runner_context, set_current_runner_context
-        previous = (get_current_data_context(), get_current_runner_context(), _get_current_task_context(),
+        previous = (get_current_data_context(), get_current_runner_context(), get_current_task_context(),
                     get_current_epoch_context(), get_current_worker_info())
         set_current_data_context(self._data_context)
         set_current_runner_context(self._runner_context)

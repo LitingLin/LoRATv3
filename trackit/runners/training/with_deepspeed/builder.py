@@ -25,10 +25,11 @@ def build_deepspeed_trainer(runner_config: dict, build_context: BuildContext, co
     if 'scheduler' in deepspeed_config:
         scheduler_config = deepspeed_config['scheduler']
         if scheduler_config['type'] in ('WarmupDecayLR', 'WarmupCosineLR'):
+            num_updates_per_epoch = num_iterations_per_epoch // deepspeed_config.get('gradient_accumulation_steps', 1)
             scheduler_params_config = scheduler_config['params']
-            scheduler_params_config['total_num_steps'] = num_epochs * num_iterations_per_epoch
+            scheduler_params_config['total_num_steps'] = num_epochs * num_updates_per_epoch
             if 'warmup_num_epochs' in scheduler_params_config:
-                scheduler_params_config['warmup_num_steps'] = scheduler_params_config['warmup_num_epochs'] * num_iterations_per_epoch
+                scheduler_params_config['warmup_num_steps'] = scheduler_params_config['warmup_num_epochs'] * num_updates_per_epoch
                 del scheduler_params_config['warmup_num_epochs']
 
     print('deepspeed trainer is lazy initialized')

@@ -3,7 +3,7 @@ import torch.optim
 
 def build_timm_weight_decay_scheduler(weight_decay_scheduler_config: dict,
                                       optimizer: torch.optim.Optimizer, weight_decay: float,
-                                      num_epochs: int, num_iterations_per_epoch: int):
+                                      num_epochs: int, num_iterations_per_epoch: int, grad_accumulation_steps: int):
     sched_type = weight_decay_scheduler_config['sched']
     per_iteration = weight_decay_scheduler_config['per_iteration']
     if sched_type == 'cosine':
@@ -17,8 +17,9 @@ def build_timm_weight_decay_scheduler(weight_decay_scheduler_config: dict,
         warmup_t = config['warmup_epochs']
         warmup_wd = weight_decay * config['warmup_wd_mul']
         if per_iteration:
-            t_initial *= num_iterations_per_epoch
-            warmup_t *= num_iterations_per_epoch
+            num_updates_per_epoch = num_iterations_per_epoch // grad_accumulation_steps
+            t_initial *= num_updates_per_epoch
+            warmup_t *= num_updates_per_epoch
         wd_scheduler = CosineWDScheduler(optimizer, t_initial,
                                          wd_end=config['wd_end'],
                                          cycle_mul=config['cycle_mul'],
@@ -39,12 +40,12 @@ def build_timm_weight_decay_scheduler(weight_decay_scheduler_config: dict,
 
 def build_weight_decay_scheduler(optimization_config: dict, optimizer: torch.optim.Optimizer,
                                  weight_decay: float,
-                                 num_epochs: int, num_iterations_per_epoch: int):
+                                 num_epochs: int, num_iterations_per_epoch: int, grad_accumulation_steps: int):
     if 'weight_decay_scheduler' not in optimization_config:
         return None, None
     weight_decay_scheduler_config = optimization_config['weight_decay_scheduler']
     if weight_decay_scheduler_config['type'] == 'timm':
         return build_timm_weight_decay_scheduler(weight_decay_scheduler_config, optimizer,
-                                                 weight_decay, num_epochs, num_iterations_per_epoch)
+                                                 weight_decay, num_epochs, num_iterations_per_epoch, grad_accumulation_steps)
     else:
         raise NotImplementedError(f'Unknown weight_decay_scheduler {weight_decay_scheduler_config["type"]}')

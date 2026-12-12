@@ -37,8 +37,8 @@ def _get_value(constants: Mapping, paths: Sequence[str], *, default: Any):
         The retrieved value or the default.
 
     Raises:
-        KeyError: If the key path is not found and no default was provided.
-        TypeError: If an intermediate value in the path is not a mapping.
+        KeyError: If the key path is not found (or passes through a value that is not a mapping)
+                  and no default was provided.
     """
     try:
         current_level = constants

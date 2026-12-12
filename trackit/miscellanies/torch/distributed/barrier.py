@@ -12,12 +12,13 @@ torch_distributed_zero_first (per-node scope, failure propagation), the c10d sto
 store.wait on a key with its own deadline, and the store wakes it up the moment the key is set (no polling;
 sub-millisecond release latency).
 
-Keys: every call site (file:line) has its own counter, so matching calls on different ranks meet on the same key
-while an extra or reordered call on one rank waits on a key nobody sets and times out with the key in the
-message. A rank-0-only zero_first call nested inside a section (a helper that only rank 0 reaches) is therefore
-harmless; a barrier reached by one rank only still times out. The keys also carry the torchrun restart count: with
---max_restarts > 0 the restarted workers connect to the same agent-hosted store, whose keys survive the restart
-(torch >= 2.6 no longer prefixes the worker store per attempt), and must not meet the previous attempt's keys.
+Keys: every call site (file:line) has its own counter, so matching calls on different ranks meet on the same key.
+After an extra zero_first call on a waiting rank, its last call at that site waits for a section rank 0 never runs
+and times out with the key in the message. An extra zero_first call on rank 0 alone is not detected: the other
+ranks' later calls at that site run alongside rank 0's sections instead of after them. A barrier reached by one
+rank only times out. The keys also carry the torchrun restart count: with --max_restarts > 0 the restarted workers
+connect to the same agent-hosted store, whose keys survive the restart (torch >= 2.6 no longer prefixes the worker
+store per attempt), and must not meet the previous attempt's keys.
 
 Failures: an exception (including SystemExit / KeyboardInterrupt) inside the rank-0 section is published through
 the key, so the waiting ranks raise at once instead of waiting out the timeout; a barrier that timed out on one

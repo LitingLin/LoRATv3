@@ -18,11 +18,10 @@ def _parse_params_and_buffers_to_ignore(params_and_buffers_to_ignore_rules, mode
         else:
             raise RuntimeError('invalid rule')
         for model_parameter_name in list(model_parameters.keys()):
-            if regex_matcher is not None:
-                if (regex_matcher is not None and regex_matcher.search(model_parameter_name) is not None) or (
-                        name is not None and model_parameter_name == name):
-                    params_and_buffers_to_ignore.append(model_parameter_name)
-                    model_parameters.pop(model_parameter_name)
+            if (regex_matcher is not None and regex_matcher.search(model_parameter_name) is not None) or (
+                    name is not None and model_parameter_name == name):
+                params_and_buffers_to_ignore.append(model_parameter_name)
+                model_parameters.pop(model_parameter_name)
     if len(params_and_buffers_to_ignore) == 0:
         raise RuntimeError('no param or buffer matched')
     return params_and_buffers_to_ignore
