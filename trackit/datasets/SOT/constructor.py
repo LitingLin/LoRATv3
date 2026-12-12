@@ -6,14 +6,21 @@ __all__ = ['SingleObjectTrackingDatasetConstructor', 'SingleObjectTrackingDatase
 
 '''
 {
-    version: '',
+    type: 'video',
+    version: [schema_version, data_version],
     name: '',
-    split: '',
-    category_id_name_map: '',
+    split: ('',),
+    category_id_name_map: {11: ''},
+    context: {
+        bounding_box_data_type: 'int',
+        bounding_box_format: 'XYWH',
+        bounding_box_coordinate_system: 'Discrete'
+    },
     sequences: [
             {
                 name: '',
                 path: '',
+                fps: 30,
                 objects: [
                     {
                         'category_id': 11,
@@ -23,11 +30,14 @@ __all__ = ['SingleObjectTrackingDatasetConstructor', 'SingleObjectTrackingDatase
                 frames: [
                     {
                         path: '',
+                        size: (640, 480),
                         objects: [
                             {
-                                'id': 0
-                                bbox: [],
-                                bbox_type: '',
+                                'id': 0,
+                                bounding_box: {
+                                    value: [],
+                                    validity: True
+                                }
                             }
                         ]
 
