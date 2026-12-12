@@ -88,7 +88,7 @@ class LoRATv3Criteria(nn.Module):
 
             with torch.no_grad():
                 groundtruth_response_map = torch.zeros((N, H * W),  dtype=torch.float32, device=predicted_score_map.device)
-                if has_positive_samples:  # a rank's batch without a positive sample (negative samples: p = 0.2 ** 64)
+                if has_positive_samples:
                     if self.iou_aware_classification_score:
                         groundtruth_response_map.index_put_(
                             (positive_sample_batch_dim_index, positive_sample_feature_map_dim_index),

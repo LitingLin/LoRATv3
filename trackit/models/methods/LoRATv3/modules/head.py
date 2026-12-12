@@ -59,8 +59,8 @@ class MlpAnchorFreeHead(nn.Module):
                 x (torch.Tensor): (B, H, W, C) input feature map
             Returns:
                 Dict: {
-                    'cls_score' (torch.Tensor): (B, 1, H, W)
-                    'bbox' (torch.Tensor): (B, H, W, 4)
+                    'score_map' (torch.Tensor): (B, H, W)
+                    'boxes' (torch.Tensor): (B, H, W, 4)
                 }
         '''
         B, H, W, _ = x.shape

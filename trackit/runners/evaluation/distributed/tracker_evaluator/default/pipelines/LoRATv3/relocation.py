@@ -41,7 +41,7 @@ class TargetRelocation:
 
     def describe(self) -> str:
         return (f'trigger presence < {self.presence_score_threshold} on the previous frame, one view cropped as the '
-                f'normal (foveated) search region at the last confident box, of the history size, history '
+                f'normal search region at the last confident box, of the history size, history '
                 f'{self.history} boxes with conf >= {self.iou_score_threshold}, accept presence >= '
                 f'{self.presence_score_threshold} and > the normal region\'s')
 

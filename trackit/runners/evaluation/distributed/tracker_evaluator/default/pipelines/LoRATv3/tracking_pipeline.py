@@ -38,8 +38,8 @@ class LoRATv3_TrackingPipeline(TrackingPipeline):
     """LoRATv3 tracking with the template KV cache: each step tracks its frames in one model call. The rows of the
     call: [0, n) the tracked frames in data.tasks order, [n, n + v) the relocation views, frame by frame in that order.
     A frame's search region is cropped at its sequence's previous box (the sides raised to min_object_size). After
-    the call, a frame is confident when its IoU score reaches iou_score_threshold: the template rule
-    (template_selection) then takes it, and its template crop is held (templates)."""
+    the call, a frame is confident when its IoU score reaches iou_score_threshold and its box is valid: the template
+    rule (template_selection) then takes it, and its template crop is held (templates)."""
     def __init__(self, device: torch.device, search_region: Region, min_object_size: np.ndarray,
                  templates: Templates, template_selection: TemplateSelection, iou_score_threshold: float,
                  post_process: TrackerOutputPostProcess, norm_stats_dataset_name: str,
@@ -180,7 +180,7 @@ class LoRATv3_TrackingPipeline(TrackingPipeline):
                 result.submit(task_id, frame_box, frame_iou_score)
                 if self.relocation is not None:
                     self.relocation.update(task_id, frame_iou_score, frame_box, float(presence_score[k]))
-                confident = frame_iou_score >= self.iou_score_threshold
+                confident = frame_iou_score >= self.iou_score_threshold and bool(bbox_is_valid(frame_box))
                 self.template_selection.update(task_id, frame_indices[k], confident)
                 if confident:
                     self.templates.add(task_id, frame_indices[k], images[k], frame_box)

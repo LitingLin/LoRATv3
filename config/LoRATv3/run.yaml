@@ -367,8 +367,8 @@ runner:
       pipeline:
         type: "LoRATv3"
         num_templates: 4
-        # a frame is confident when its IoU score reaches iou_score_threshold: the template rule then takes the frame,
-        # and the relocation keeps its box (a valid box) as the last confident one
+        # a frame is confident when its IoU score reaches iou_score_threshold and its box is valid: the template rule
+        # then takes the frame, and the relocation keeps its box as the last confident one
         iou_score_threshold: 0.85
         # the online templates: common.template_region at the output box of each confident frame (z_0's foreground
         # mask is mapped with it too); the search region: common.search_region at the previous box, its sides first

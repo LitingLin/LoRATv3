@@ -28,7 +28,6 @@ class TemplateKVCache:
         max_num_concurrent = context.max_batch_size * context.num_input_data_streams
         cache_dtype = context.auto_mixed_precision_dtype if context.auto_mixed_precision_dtype is not None \
             else context.dtype
-        # allocated outside inference mode, so the in-place writes under inference mode are allowed
         self.cache = torch.empty(model.get_template_kv_cache_shape(max_num_concurrent), dtype=cache_dtype,
                                  device=self.device)
         self.slots = IndexAllocator(max_num_concurrent)

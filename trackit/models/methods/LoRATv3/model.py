@@ -70,8 +70,7 @@ class LoRATCausal_TimmViT_Temporal(nn.Module, ModelInputDataSelfDescriptionMixin
         self.enable_aux_output = enable_aux_output
 
         # presence head (optional, presence_head: true): P(the target is in the search region) from the final search
-        # region tokens, as output['presence_logit'] (B,) of the search region's output; built after the other modules,
-        # so their initialization draws are unchanged
+        # region tokens, as output['presence_logit'] (B,) of the search region's output
         assert isinstance(presence_head, bool), f'presence_head: {presence_head!r}, true or false'
         self.presence_head = None
         if presence_head:
@@ -81,8 +80,7 @@ class LoRATCausal_TimmViT_Temporal(nn.Module, ModelInputDataSelfDescriptionMixin
         # template token type embedding (LoRATv2's template_token_type_embed): one of two learned vectors added to each
         # token of the initial template z_0, by its foreground mask (z_0_feat_mask, (B, H, W) of the template's token
         # grid, 1 on the tokens inside the target box, 0 outside), as LoRATv2; False (the builder default): no
-        # embedding (None), the mask is not read; true in config/LoRATv3/B-224 and every config derived from it.
-        # Built after the other modules, so their initialization draws are unchanged
+        # embedding (None), the mask is not read; true in config/LoRATv3/B-224 and every config derived from it
         assert isinstance(template_token_type_embed, bool), \
             f'template_token_type_embed: {template_token_type_embed!r}, true or false'
         self.template_token_type_embed = None

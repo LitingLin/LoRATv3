@@ -29,9 +29,8 @@ class StreamSpecificLoRALinear(nn.Module):
         self.scaling = alpha / r
         self.weight = nn.Parameter(weight.detach().clone(), requires_grad=False)
         self.bias = None if bias is None else nn.Parameter(bias.detach().clone(), requires_grad=False)
-        # Two uniform draws of the weight's shape (and the bias's) are made and discarded before lora_A: the draws of
-        # the first implementation, an nn.Linear subclass that initialized its frozen weight and bias twice, so that a
-        # seed gives the same lora_A as for the checkpoints trained with it.
+        # two uniform draws of the weight's shape (and the bias's) are made and discarded before lora_A, so that a seed
+        # gives the lora_A of the released checkpoints' training
         for _ in range(2):
             torch.empty(self.out_features, self.in_features).uniform_()
             if bias is not None:

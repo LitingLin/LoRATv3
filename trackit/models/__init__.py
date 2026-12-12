@@ -422,8 +422,6 @@ def _load_state_dict_from_file(model: nn.Module, state_file: BinaryIO, device: t
                                strict: bool = False, print_missing: bool = True):
     state_file.seek(0)
     if state_file.name.endswith(('.safetensors', '.bin')):
-        # on the model's device, as safetensors.torch.load_file(path, device) gave them: the LoRA merge in
-        # load_state_dict computes where the loaded tensors are
         state_dict = {name: tensor.to(device) for name, tensor in safetensors.torch.load(state_file.read()).items()}
         missing, unexpected = model.load_state_dict(state_dict, strict=strict)
     else:

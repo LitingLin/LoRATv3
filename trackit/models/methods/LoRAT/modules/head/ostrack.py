@@ -53,7 +53,7 @@ class OSTrackConvHead(nn.Module):
             Returns:
                 Dict: {
                     'score_map' (torch.Tensor): (B, H, W)
-                    'bbox' (torch.Tensor): (B, H, W, 4)
+                    'boxes' (torch.Tensor): (B, H, W, 4)
                 }
         '''
 
