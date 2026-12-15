@@ -27,9 +27,9 @@ def main():
                         help='a weight file; repeat it for several, loaded in order')
     parser.add_argument('--output_dir', type=str, required=True)
     parser.add_argument('--mixin_config', type=str, action='append', default=[])
-    parser.add_argument('--tracker_mixin_config', type=str, default='tracker')
+    parser.add_argument('--tracker_config', type=str, default='tracker')
     args = parser.parse_args()
-    config = load_tracker_config(args.method_name, args.config_name, args.mixin_config, args.tracker_mixin_config)
+    config = load_tracker_config(args.method_name, args.config_name, args.mixin_config, args.tracker_config)
     backbone_config = config['model'].get('backbone')
     if isinstance(backbone_config, dict):
         _pin_backbone_weights(backbone_config)

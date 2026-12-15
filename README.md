@@ -205,7 +205,7 @@ or as a folder, which `Tracker.from_pretrained`, `track_video_hf.py` and `track_
 python export_tracker_hf.py LoRATv3 B-224 --weight_path /path/to/model.safetensors --output_dir /path/to/folder
 ```
 To publish the folder on the Hugging Face Hub, run `hf upload your-name/your-model /path/to/folder` after `hf auth login`.
-`--mixin_config` and `--seed` work as for `main.py`. The other methods in `config/` work the same way: after the mixins, the mixin config `tracker` ([config/_mixin/tracker.yaml](config/_mixin/tracker.yaml)) makes the tracker's config (`config.json` of the folder): `run.type` `tracker`, the evaluation data branch (`run.data.eval`) as `run.data`, with the frames given one at a time (data source and sampler `live`, batch size 1, no data workers), and the test runner (`run.runner.test`) as `run.runner`. A method or a config can have its own `tracker.yaml` (in `config/<method>/_mixin/` or `config/<method>/<config>/mixin/`), or `--tracker_mixin_config` names another one.
+`--mixin_config` and `--seed` work as for `main.py`. The other methods in `config/` work the same way: after the mixins, the mixin config `tracker` ([config/_mixin/tracker.yaml](config/_mixin/tracker.yaml)) makes the tracker's config (`config.json` of the folder): `run.type` `tracker`, the evaluation data branch (`run.data.eval`) as `run.data`, with the frames given one at a time (data source and sampler `live`, batch size 1, no data workers), and the test runner (`run.runner.test`) as `run.runner`. A method or a config can have its own `tracker.yaml` (in `config/<method>/_mixin/` or `config/<method>/<config>/mixin/`), or `--tracker_config` names another one.
 ## Training & Evaluation
 
 Note: Our code performs evaluation automatically when model training is complete.

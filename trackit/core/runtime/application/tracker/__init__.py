@@ -33,9 +33,9 @@ _NAME = 'tracker'
 
 
 def load_tracker_config(method_name: str, config_name: str, mixin_config: Union[str, Sequence[str]] = (),
-                        tracker_mixin_config: str = 'tracker', config_path: Optional[str] = None) -> dict:
+                        tracker_config: str = 'tracker', config_path: Optional[str] = None) -> dict:
     """config/<method_name>/<config_name> as main.py loads it, with the mixins in mixin_config, then
-    tracker_mixin_config, which makes it the config of a Tracker"""
+    tracker_config, which makes it the config of a Tracker"""
     from types import SimpleNamespace
     from trackit.core.boot.funcs.main.load_config import load_config
     from trackit.core.runtime.global_constant import get_project_root_path
@@ -44,7 +44,7 @@ def load_tracker_config(method_name: str, config_name: str, mixin_config: Union[
     if isinstance(mixin_config, str):
         mixin_config = (mixin_config,)
     return load_config(SimpleNamespace(config_path=config_path, method_name=method_name, config_name=config_name,
-                                       mixin_config=[*mixin_config, tracker_mixin_config]))
+                                       mixin_config=[*mixin_config, tracker_config]))
 
 
 class _ResultSink(MainProcessDataPipeline):
@@ -173,11 +173,11 @@ class Tracker:
 
     @classmethod
     def from_config(cls, method_name: str, config_name: str, weight_path: Union[str, Sequence[str]],
-                    mixin_config: Union[str, Sequence[str]] = (), tracker_mixin_config: str = 'tracker',
+                    mixin_config: Union[str, Sequence[str]] = (), tracker_config: str = 'tracker',
                     device: Union[str, torch.device] = 'cuda', seed: int = 42) -> 'Tracker':
         """config/<method_name>/<config_name> with the mixins in mixin_config, as main.py takes them, then
-        tracker_mixin_config (load_tracker_config); weight_path: one or several weight files, loaded in order"""
-        return cls(load_tracker_config(method_name, config_name, mixin_config, tracker_mixin_config), weight_path,
+        tracker_config (load_tracker_config); weight_path: one or several weight files, loaded in order"""
+        return cls(load_tracker_config(method_name, config_name, mixin_config, tracker_config), weight_path,
                    device, seed)
 
     @classmethod
