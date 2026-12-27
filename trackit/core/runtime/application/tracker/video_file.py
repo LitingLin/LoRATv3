@@ -115,7 +115,8 @@ class _Decoder:
     def __init__(self, path: str):
         import av
         self._container = av.open(path)
-        self._stream = self._container.streams.video[0]
+        cover = av.stream.Disposition.attached_pic  # a picture attached to the file is not its video
+        self._stream = [stream for stream in self._container.streams.video if not stream.disposition & cover][0]
         self._stream.codec_context.thread_type = 'AUTO'
         self.fps = float(self._stream.average_rate) if self._stream.average_rate else None
         self.frame_count = self._stream.frames or self._estimate_frame_count()  # may be off for some containers
