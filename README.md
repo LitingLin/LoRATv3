@@ -185,12 +185,14 @@ pip install av
 python track_video_hf.py l-lt/LoRATv3-B224 cat.mp4 --box=100,200,50,80 --output cat_boxes.txt
 ```
 The first argument is the model, a repository above or a folder from `export_tracker_hf.py`; `--box` is the target in the first frame (`x,y,w,h`, as `bbox` above); `cat_boxes.txt` gets one `x,y,w,h` line per frame. `--device` sets the device (default `cuda`; `mps` on a Mac).
+For images, use `--source_type image_folder` with a folder, or `--source_type image_list` with a list of image files. The images of a folder are sorted by file name as in Windows File Explorer, so `2.jpg` comes before `10.jpg`; add `--disable_natural_keys` to compare the names character by character. `av` is not needed for images.
+For a camera, use `--source_type camera` with its index (`0` for the first camera). `--box` is the target in the first frame after the model is loaded. The tracker always takes the newest frame, frames in between are skipped. Press Ctrl-C to stop.
 ### GUI
 ```shell
 pip install PyQt6 av
 python track_gui_hf.py l-lt/LoRATv3-B224
 ```
-Open a video file or a camera, draw a box around the target and press Track. The model and `--device` are given as for `track_video_hf.py`.
+Open a video file, a folder of images (Open folder...), image files (Open images...) or a camera, draw a box around the target and press Track. The model and `--device` are given as for `track_video_hf.py`.
 ### Your own model
 A model trained with this repository, with its config (`config/<method>/<config>`):
 ```python

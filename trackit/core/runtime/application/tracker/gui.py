@@ -1,5 +1,5 @@
-"""The window of track_gui.py and track_gui_hf.py: open a video file or a camera, draw a box around the target and
-press Track."""
+"""The window of track_gui.py and track_gui_hf.py: open a video file, a folder of images, image files or a camera,
+draw a box around the target and press Track."""
 import os
 import queue
 import signal
@@ -15,12 +15,15 @@ from PyQt6.QtGui import QImage, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QMainWindow, QPushButton, QSpinBox, QVBoxLayout,
                              QWidget)
 
+from .camera import Camera
+from .image_file import IMAGE_EXTENSIONS, ImageSequence, list_image_files, sort_by_file_name
 from .video_file import VideoFile
 
-_HINTS = {None: 'open a video or a camera',
+_IMAGE_FILTER = 'Images (' + ' '.join('*' + extension for extension in IMAGE_EXTENSIONS) + ');;All files (*)'
+_HINTS = {None: 'open a video, images or a camera',
           'paused': 'drag on the image to draw a box, then press Track',
           'playing': 'press Pause to draw a box',
-          'end': 'open another video or a camera',
+          'end': 'open another video, images or a camera',
           'live': 'press on the image to freeze the frame, then drag to draw a box',
           'frozen': 'drag on the image to draw a box, then press Track; Play returns to the live view'}
 
@@ -111,58 +114,11 @@ class FrameView(QWidget):
                 min(max((point.y() - target.y()) / scale, 0.), height))
 
 
-class _Camera:
-    """A cv2.VideoCapture read on its own thread, which keeps only the newest frame."""
-
-    def __init__(self, capture):
-        self._capture = capture
-        self._condition = threading.Condition()
-        self._newest = None  # (rgb, index)
-        self._error = None
-        self._closing = False
-        self._thread = threading.Thread(target=self._grab, daemon=True)
-        self._thread.start()
-
-    def newest(self, after: int, timeout: float):
-        """the newest frame, (rgb, index), once its index is above after; None if none comes within timeout seconds"""
-        with self._condition:
-            if not self._condition.wait_for(
-                    lambda: self._error is not None or self._newest is not None and self._newest[1] > after, timeout):
-                return None
-            if self._error is not None:
-                raise self._error
-            return self._newest
-
-    def close(self):
-        self._closing = True
-        self._thread.join()
-        self._capture.release()
-
-    def _grab(self):
-        index = failures = 0
-        try:
-            while not self._closing:
-                ok, bgr = self._capture.read()
-                if not ok:
-                    failures += 1
-                    if failures == 30:
-                        raise RuntimeError('the camera stopped delivering frames')
-                    continue
-                rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-                with self._condition:
-                    self._newest = (rgb, index)
-                    self._condition.notify()
-                index, failures = index + 1, 0
-        except Exception as error:
-            with self._condition:
-                self._error = error
-                self._condition.notify()
-
-
 class TrackingWorker(QThread):
-    """Owns the video file or camera and makes every tracker call. post() queues a command with its epoch number. The
-    newest frame waits in a single slot as (epoch, rgb, frame index, box or None, state) until take(); frame_ready is
-    emitted when the slot was empty, so the display may skip frames while tracking never skips a video frame."""
+    """Owns the video (a video file or images) or the camera and makes every tracker call. post() queues a command
+    with its epoch number. The newest frame waits in a single slot as (epoch, rgb, frame index, box or None, state)
+    until take(); frame_ready is emitted when the slot was empty, so the display may skip frames while tracking never
+    skips a video frame."""
     frame_ready = pyqtSignal()
 
     def __init__(self, tracker):
@@ -213,8 +169,8 @@ class TrackingWorker(QThread):
     def _handle(self, name, *values):
         if name == 'open':
             self._close_source()
-            if not isinstance(values[0], VideoFile):
-                self._source, self._state, self._index = _Camera(values[0]), 'live', -1
+            if isinstance(values[0], cv2.VideoCapture):
+                self._source, self._state, self._index = Camera(values[0]), 'live', -1
                 return  # nothing to show before the first camera frame
             self._source = values[0]
             (self._rgb, self._time), self._index, self._state = self._source.read(), 0, 'paused'
@@ -232,7 +188,7 @@ class TrackingWorker(QThread):
             self._tracker.init(torch.from_numpy(self._rgb).permute(2, 0, 1), values[0])
             self._state, self._box = 'tracking', values[0]
         elif name == 'stop' and self._state == 'tracking':
-            if isinstance(self._source, VideoFile):
+            if not isinstance(self._source, Camera):
                 self._state = 'paused'
             else:
                 self._state, self._box = 'live', None
@@ -240,7 +196,7 @@ class TrackingWorker(QThread):
 
     def _advance(self):
         """the next frame of a video, the newest frame of a camera"""
-        if isinstance(self._source, VideoFile):
+        if not isinstance(self._source, Camera):
             frame, self._next = self._next or self._source.read(), None
             if frame is None:
                 self._state = 'end'
@@ -284,12 +240,14 @@ class TrackingWindow(QMainWindow):
     """A FrameView, a row of controls and a status bar. Each button posts a command to the TrackingWorker; frames
     answering an earlier command are dropped."""
 
-    def __init__(self, title: str, tracker):
+    def __init__(self, title: str, tracker, use_natural_keys: bool):
         super().__init__()
         self.setWindowTitle(title)
         self.resize(960, 640)
         self._view = FrameView()
         self._open_video_button = QPushButton('Open video...')
+        self._open_folder_button = QPushButton('Open folder...')
+        self._open_images_button = QPushButton('Open images...')
         self._camera_index = QSpinBox()
         self._camera_index.setRange(0, 9)
         self._camera_index.setPrefix('camera ')
@@ -297,8 +255,8 @@ class TrackingWindow(QMainWindow):
         self._play_button = QPushButton()
         self._track_button = QPushButton()
         controls = QHBoxLayout()
-        for widget in (self._open_video_button, self._camera_index, self._open_camera_button, self._play_button,
-                       self._track_button):
+        for widget in (self._open_video_button, self._open_folder_button, self._open_images_button, self._camera_index,
+                       self._open_camera_button, self._play_button, self._track_button):
             controls.addWidget(widget)
         controls.addStretch()
         layout = QVBoxLayout()
@@ -308,6 +266,8 @@ class TrackingWindow(QMainWindow):
         central.setLayout(layout)
         self.setCentralWidget(central)
         self._open_video_button.clicked.connect(self._open_video)
+        self._open_folder_button.clicked.connect(self._open_folder)
+        self._open_images_button.clicked.connect(self._open_images)
         self._open_camera_button.clicked.connect(self._open_camera)
         self._play_button.clicked.connect(self._play_or_pause)
         self._track_button.clicked.connect(self._track_or_stop)
@@ -317,6 +277,7 @@ class TrackingWindow(QMainWindow):
         self._pending = False  # a posted command waits for its answer
         self._source = self._frame_count = self._state = self._rgb = self._index = None
         self._camera = False
+        self._use_natural_keys = use_natural_keys  # the file order of Open folder... and Open images...
         self._worker = TrackingWorker(tracker)
         self._worker.frame_ready.connect(self._show_frame)
         self._worker.start()
@@ -334,6 +295,20 @@ class TrackingWindow(QMainWindow):
         video = VideoFile(path)
         self._open(video, os.path.basename(path), video.frame_count)
 
+    def _open_folder(self):
+        folder = QFileDialog.getExistingDirectory(self, 'Open folder')
+        if not folder:
+            return
+        paths = list_image_files(folder, self._use_natural_keys)
+        self._open(ImageSequence(paths), os.path.relpath(folder, os.path.dirname(os.path.dirname(folder))), len(paths))
+
+    def _open_images(self):
+        paths, _ = QFileDialog.getOpenFileNames(self, 'Open images', '', _IMAGE_FILTER)
+        if not paths:
+            return
+        paths = sort_by_file_name(paths, self._use_natural_keys)  # the dialog returns them in no particular order
+        self._open(ImageSequence(paths), f'{len(paths)} images', len(paths))
+
     def _open_camera(self):
         index = self._camera_index.value()
         if self._camera and self._source == f'camera {index}':
@@ -342,7 +317,7 @@ class TrackingWindow(QMainWindow):
         self._open(capture, f'camera {index}', None)
 
     def _open(self, source, name: str, frame_count):
-        self._source, self._frame_count, self._camera = name, frame_count, not isinstance(source, VideoFile)
+        self._source, self._frame_count, self._camera = name, frame_count, isinstance(source, cv2.VideoCapture)
         self._state, self._rgb, self._index = 'opening', None, None
         self._view.set_frame(None, None)
         self._post('open', source)
@@ -400,11 +375,12 @@ class TrackingWindow(QMainWindow):
         self.statusBar().showMessage(' | '.join(part for part in parts if part))
 
 
-def run(title: str, build_tracker) -> int:
-    """builds the tracker, then shows the window, with this title, until it is closed; returns the exit code"""
+def run(title: str, build_tracker, use_natural_keys: bool) -> int:
+    """builds the tracker, then shows the window, with this title, until it is closed; returns the exit code.
+    use_natural_keys: the file order of Open folder... and Open images..., see sort_by_file_name"""
     tracker = build_tracker()
     app = QApplication(sys.argv)
-    window = TrackingWindow(title, tracker)
+    window = TrackingWindow(title, tracker, use_natural_keys)
     window.show()
     signal.signal(signal.SIGINT, lambda *_: window.close())  # Ctrl-C in the terminal
     timer = QTimer()  # Python runs signal handlers only when it gets control

@@ -1,20 +1,61 @@
 """Frames of a video file in display order and orientation, decoded with PyAV >= 17 (pip install av; earlier versions
-convert BT.709 video with BT.601 coefficients)."""
+convert BT.709 video with BT.601 coefficients). open_video opens a video file, images or a camera."""
 import collections
+import os
 import threading
 import weakref
-from typing import Optional, Tuple
+from typing import Optional, Sequence, Tuple
 
 import cv2
 import numpy as np
 
+from .camera import Camera
+from .image_file import ImageSequence, list_image_files
+
 _HDR_TRANSFER_CHARACTERISTICS = {16: 'PQ', 18: 'HLG'}
 _CV2_ROTATIONS = {90: cv2.ROTATE_90_COUNTERCLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_CLOCKWISE}
+SOURCE_TYPES = ('video', 'image_folder', 'image_list', 'camera')
+
+
+def open_video(source_type: str, paths: Sequence[str], use_natural_keys: bool):
+    """Opens paths according to source_type:
+    video: a video file, returns a VideoFile;
+    image_folder: a folder of images, sorted by list_image_files, returns an ImageSequence;
+    image_list: image files, in the given order, returns an ImageSequence;
+    camera: a camera index, returns a Camera"""
+    if source_type == 'image_list':
+        return ImageSequence(paths)
+    path, = paths
+    if source_type == 'image_folder':
+        return ImageSequence(list_image_files(path, use_natural_keys))
+    if source_type == 'camera':
+        return Camera(cv2.VideoCapture(int(path)))
+    return VideoFile(path)
+
+
+def describe_video(source_type: str, paths: Sequence[str], video, image: np.ndarray) -> str:
+    """one line of text about a video from open_video: its name, the size of its first frame (image), fps, frame count
+    and rotation, as far as they are known"""
+    if source_type == 'image_list':
+        name = f'{len(paths)} images'
+    elif source_type == 'camera':
+        name = f'camera {paths[0]}'
+    else:
+        name = os.path.basename(os.path.normpath(paths[0]))
+    parts = [f'{name}: {image.shape[1]}x{image.shape[0]}']
+    if video.fps:
+        parts.append(f'{video.fps:.4g} fps')
+    if video.frame_count:
+        parts.append(('about ' if source_type == 'video' else '') + f'{video.frame_count} frames')
+    if video.rotation:
+        parts.append(f'rotated {video.rotation} degrees')
+    return ', '.join(parts)
 
 
 class VideoFile:
     """read() gives the next frame, a C-contiguous (H, W, 3) uint8 RGB array, with its presentation time in seconds
-    (None when unknown), or None after the last frame. Frames are turned as the file's display matrix says.
+    (None when unknown), or None after the last frame; a for loop gives the same frames. Frames are rotated
+    according to the display matrix of the file.
 
     A thread decodes up to prefetch frames ahead of read(); with prefetch 0, read() decodes each frame itself."""
 
@@ -34,6 +75,9 @@ class VideoFile:
             if self._source.hdr is not None:
                 print(f'warning: {self._source.hdr} HDR video, frames are used without tone mapping')
         return frame
+
+    def __iter__(self):
+        return iter(self.read, None)
 
     def close(self):
         if self._stop is None:
