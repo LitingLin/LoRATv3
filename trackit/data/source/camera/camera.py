@@ -7,8 +7,8 @@ import numpy as np
 
 class Camera:
     """Reads a cv2.VideoCapture in a thread and keeps only the newest frame. The interface is the same as VideoFile's
-    (video_file.py): read() waits for a new frame and gives the newest one, with None as its presentation time. There is
-    no last frame."""
+    (trackit/data/source/file/video_file.py): read() waits for a new frame and gives the newest one, with None as its
+    presentation time. There is no last frame."""
 
     def __init__(self, capture: cv2.VideoCapture):
         self.fps = self.frame_count = self.rotation = None

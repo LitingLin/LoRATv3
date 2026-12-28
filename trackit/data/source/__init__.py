@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Optional, Tuple, Mapping, Any
+from typing import Optional, Tuple, Mapping, Any, Iterator
 import numpy as np
 import torch
 
@@ -24,8 +24,9 @@ class TrackingDataset_RawFrame:
 
 
 class TrackingDataset:
-    # True: the frames come live, one at a time, so nothing is read ahead of the step that needs it
-    live_fed = False
+    """A data source with known sizes: len() gives the number of sequences, and the number of frames in a sequence or
+    track. Both can be read by index, in any order. For sizes not known in advance, see IterableTrackingDataset."""
+    live_fed = False  # see IterableTrackingDataset
 
     def get_name(self) -> Optional[str]:
         raise NotImplementedError()
@@ -185,4 +186,42 @@ class TrackingDataset_Object:
 
 class TrackingDataset_FrameInTrack(_TrackingDataset_BaseFrame, TrackingDataset_Object):
     def get_frame_index_in_sequence(self) -> int:
+        raise NotImplementedError()
+
+
+class IterableTrackingDataset:
+    """A data source that can only be read forward, and whose sizes are not known in advance: a video file, a camera, or
+    frames that the caller gives one at a time (trackit/data/source/live). iter() starts from the beginning (for live
+    frames, from the first sequence not read yet) and gives the sequences in order; read each one before the next. Use
+    it with the sampler iterable_scheduling."""
+    # True: do not read ahead, the next frame may not exist yet (trackit/data/source/live) or would get old while it
+    # waits (a camera)
+    live_fed = False
+
+    def get_name(self) -> Optional[str]:
+        raise NotImplementedError()
+
+    def get_full_name(self) -> Optional[str]:
+        raise NotImplementedError()
+
+    def get_data_split(self) -> Optional[Tuple[str, ...]]:
+        raise NotImplementedError()
+
+    def get_category_name_by_id(self, id_: int) -> Optional[str]:
+        raise NotImplementedError()
+
+    def __iter__(self) -> Iterator[IterableTrackingDataset_Sequence]:
+        raise NotImplementedError()
+
+
+class IterableTrackingDataset_Sequence:
+    """The objects of a sequence are only known from its frames"""
+    def get_name(self) -> Optional[str]:
+        raise NotImplementedError()
+
+    def get_fps(self) -> Optional[float]:
+        raise NotImplementedError()
+
+    def __iter__(self) -> Iterator[TrackingDataset_Frame]:
+        """the frames in order, each once"""
         raise NotImplementedError()

@@ -5,9 +5,11 @@ from trackit.data import DataPipeline
 from trackit.data.components.result_collector.builder import build_evaluation_result_collector
 from trackit.data.source.builder import build_data_source
 from trackit.data.sampling.per_frame.builder import build_per_frame_sampler
+from trackit.data.sampling.per_frame.iterable_eval_task_scheduling import IterableTrackerEvaluationTaskScheduler
 from trackit.data.utils.dataloader import build_dataloader
 from .orchestration import DistributedTrackerEvaluationProgressOrchestrationAndMonitoring
-from .worker import SiameseTrackEvaluationDataInputWorker, SiameseTrackEvaluationMainProcessLoggingHook
+from .worker import (SiameseTrackEvaluationDataInputWorker, IterableSiameseTrackEvaluationDataInputWorker,
+                     SiameseTrackEvaluationMainProcessLoggingHook)
 from .transform.builder import build_data_transform
 
 
@@ -30,12 +32,16 @@ def build_siamese_tracker_eval_data_pipeline(data_config: dict, build_context: B
         transform_config = dict(transform_config, decode_on_device=False)
     data_processor = build_data_transform(transform_config, config, dtype=dtype)
 
-    worker = SiameseTrackEvaluationDataInputWorker(datasets, sampler, data_processor, num_io_threads)
-    if num_workers == 0:
-        # the main process keeps the data worker for the whole run: shut it down at every epoch end, as worker
-        # processes take their copies with them when they exit
-        build_context.services.event.register_on_epoch_end_event_listener(
-            lambda epoch, is_train: worker.worker_shutdown())
+    if isinstance(sampler, IterableTrackerEvaluationTaskScheduler):
+        worker = IterableSiameseTrackEvaluationDataInputWorker(sampler, data_processor)
+        num_io_threads = 0  # none: the sampler reads the frames
+    else:
+        worker = SiameseTrackEvaluationDataInputWorker(datasets, sampler, data_processor, num_io_threads)
+        if num_workers == 0:
+            # the main process keeps the data worker for the whole run: shut it down at every epoch end, as worker
+            # processes take their copies with them when they exit
+            build_context.services.event.register_on_epoch_end_event_listener(
+                lambda epoch, is_train: worker.worker_shutdown())
     device_preprocess = None
     if data_config['transform'].get('decode_on_device', False) and build_context.device.type == 'cuda':
         # tracked frames travel as JPEG bytes: decode them on the GPU while the previous batch is being tracked

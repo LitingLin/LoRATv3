@@ -10,7 +10,7 @@ Needs PyAV for video files (pip install av).
 import argparse
 
 from trackit.core.runtime.application.tracker import Tracker, cli
-from trackit.core.runtime.application.tracker.video_file import SOURCE_TYPES
+from trackit.data.source.file.video_file import SOURCE_TYPES
 
 
 def setup_arg_parser():

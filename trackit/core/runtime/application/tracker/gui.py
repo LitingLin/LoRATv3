@@ -15,9 +15,9 @@ from PyQt6.QtGui import QImage, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QMainWindow, QPushButton, QSpinBox, QVBoxLayout,
                              QWidget)
 
-from .camera import Camera
-from .image_file import IMAGE_EXTENSIONS, ImageSequence, list_image_files, sort_by_file_name
-from .video_file import VideoFile
+from trackit.data.source.camera.camera import Camera
+from trackit.data.source.file.image_file import IMAGE_EXTENSIONS, ImageSequence, list_image_files, sort_by_file_name
+from trackit.data.source.file.video_file import VideoFile
 
 _IMAGE_FILTER = 'Images (' + ' '.join('*' + extension for extension in IMAGE_EXTENSIONS) + ');;All files (*)'
 _HINTS = {None: 'open a video, images or a camera',

@@ -122,7 +122,6 @@ class _Session:
 
     def close(self):
         from trackit.core.runtime.services.event import emit_epoch_end_event, emit_stop_event
-        self.source.close()
         with self._activated():
             emit_epoch_end_event(self._registries, 0, False)
             self._runner.epoch_end(0, _NAME, False, self._model_manager, self._data_context)
@@ -169,7 +168,8 @@ class Tracker:
             model_manager.load_state_dict_from_file(weight_path, print_missing=False)
         self._device = device
         self._session = _Session(config, model_manager, device, seed)
-        self._sequence_open = self._sequence_tracked = False
+        self._first_frame = None  # the frame and the box of init(), until the first track()
+        self._sequence_open = False
 
     @classmethod
     def from_config(cls, method_name: str, config_name: str, weight_path: Union[str, Sequence[str]],
@@ -202,13 +202,17 @@ class Tracker:
         frame = image.permute(1, 2, 0).to(self._frame_device(image), copy=True,
                                           memory_format=torch.contiguous_format).permute(2, 0, 1)
         self._end_sequence()
-        self._session.source.begin_sequence(frame, np.array((x, y, x + w, y + h)))
-        self._sequence_open = True
+        self._first_frame = frame, np.array((x, y, x + w, y + h))
 
     def track(self, image: torch.Tensor) -> np.ndarray:
         """the target's box in the next frame: (4,) float64 [x, y, w, h]"""
-        self._session.source.add_frame(image.to(self._frame_device(image)))
-        self._sequence_tracked = True
+        frame = image.to(self._frame_device(image))
+        source = self._session.source
+        if self._first_frame is not None:  # the frame of init(): the first step reads it and this one
+            source.begin_sequence()
+            source.add_frame(*self._first_frame)
+            self._first_frame, self._sequence_open = None, True
+        source.add_frame(frame)
         x1, y1, x2, y2 = self._session.step()
         return np.array((x1, y1, x2 - x1, y2 - y1))
 
@@ -229,10 +233,8 @@ class Tracker:
         self.close()
 
     def _end_sequence(self):
-        if not self._sequence_open:
-            return
-        self._session.source.end_sequence()
-        self._sequence_open = False
-        if self._sequence_tracked:
-            self._sequence_tracked = False
+        self._first_frame = None
+        if self._sequence_open:
+            self._session.source.end_sequence()
+            self._sequence_open = False
             self._session.step()

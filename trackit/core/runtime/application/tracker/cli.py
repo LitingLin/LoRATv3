@@ -4,7 +4,7 @@ import numpy as np
 import torch
 from tqdm import tqdm
 
-from .video_file import describe_video, open_video
+from trackit.data.source.file.video_file import describe_video, open_video
 
 
 def run(args, build_tracker):

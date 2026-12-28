@@ -6,6 +6,8 @@ from . import RandomAccessiblePerSequenceSampler
 
 
 def build_per_sequence_sampler(datasets: Sequence[TrackingDataset], sequence_picking_config: dict, build_context: BuildContext) -> Tuple[RandomAccessiblePerSequenceSampler, np.ndarray]:
+    assert all(isinstance(dataset, TrackingDataset) for dataset in datasets), \
+        'sequence sampling needs sources of known size (TrackingDataset)'
     if sequence_picking_config['type'] == 'random':
         from .random.builder import build_random_sequence_picker
         return build_random_sequence_picker(datasets, sequence_picking_config, build_context)

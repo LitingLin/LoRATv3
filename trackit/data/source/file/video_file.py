@@ -9,7 +9,7 @@ from typing import Optional, Sequence, Tuple
 import cv2
 import numpy as np
 
-from .camera import Camera
+from trackit.data.source.camera.camera import Camera
 from .image_file import ImageSequence, list_image_files
 
 _HDR_TRANSFER_CHARACTERISTICS = {16: 'PQ', 18: 'HLG'}

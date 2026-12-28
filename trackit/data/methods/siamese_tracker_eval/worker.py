@@ -1,13 +1,16 @@
 import concurrent.futures
-from typing import Sequence, Optional
+import itertools
+from typing import Iterator, Sequence, Optional
 import time
 import torch
 
 from trackit.core.runtime.metric_logger import get_current_local_metric_logger
 from trackit.data import MainProcessDataPipeline
 from trackit.data.sampling.per_frame.distributed_dynamic_eval_task_scheduling.distributed_evaluation_task_scheduler import DistributedTrackerEvaluationTaskDynamicSchedulerClient, EvaluationTask
+from trackit.data.sampling.per_frame.iterable_eval_task_scheduling import (
+    IterableEvaluationTask, IterableTrackerEvaluationTaskScheduler)
 from trackit.miscellanies.torch.distributed import get_rank
-from trackit.data.source import TrackingDataset, TrackingDataset_FrameInTrack
+from trackit.data.source import TrackingDataset, TrackingDataset_Frame, TrackingDataset_FrameInTrack
 from trackit.data.protocol.eval_input import TrackerEvalData, SequenceInfo
 from trackit.data.context.worker import get_current_worker_info
 
@@ -39,6 +42,23 @@ def _prepare(batch_index: int, evaluation_task: EvaluationTask, datasets: Sequen
                                              track_context,
                                              init_frame_context, track_frame_context,
                                              evaluation_task.do_task_finalization)
+
+
+def _prepare_iterable(evaluation_task: IterableEvaluationTask) -> SiameseTrackerEvalDataWorker_Task:
+    def get_frame_context(frame: Optional[TrackingDataset_Frame]):
+        if frame is None:
+            return None
+        target = frame.get_object_by_id(evaluation_task.track_id) \
+            if evaluation_task.track_id in frame.get_all_object_id() else None
+        gt_bbox = target.get_bounding_box() if target is not None and target.get_existence_flag() else None
+        image = frame.get_frame()
+        return SiameseTrackerEvalDataWorker_FrameContext(frame.get_frame_index(), image.get_tensor, gt_bbox,
+                                                         None, image.get_raw_bytes)
+
+    return SiameseTrackerEvalDataWorker_Task(
+        evaluation_task.task_index, evaluation_task.do_task_creation,
+        get_frame_context(evaluation_task.do_init_frame),
+        get_frame_context(evaluation_task.do_track_frame), evaluation_task.do_task_finalization)
 
 
 class SiameseTrackEvaluationDataInputWorker(torch.utils.data.dataset.Dataset):
@@ -94,6 +114,24 @@ class SiameseTrackEvaluationDataInputWorker(torch.utils.data.dataset.Dataset):
                           for batch_index, evaluation_task in enumerate(evaluation_tasks))
 
         return TrackerEvalData(batch, miscellanies)
+
+
+class IterableSiameseTrackEvaluationDataInputWorker(torch.utils.data.IterableDataset):
+    """Each step of the sampler iterable_scheduling gives a batch with one task. The last batch is empty."""
+    def __init__(self, task_scheduler: IterableTrackerEvaluationTaskScheduler,
+                 processor: SiameseTrackerEval_DataTransform):
+        self._task_scheduler = task_scheduler
+        self._processor = processor
+
+    def __iter__(self) -> Iterator[TrackerEvalData]:
+        # not a generator: an error would end it, and a Tracker could not go on with another sequence
+        return map(self._get_batch, itertools.chain(self._task_scheduler, (None,)))
+
+    def _get_batch(self, evaluation_task: Optional[IterableEvaluationTask]) -> TrackerEvalData:
+        miscellanies = {'local_worker_index': get_current_worker_info().worker_id}
+        if evaluation_task is None:  # after the last task
+            return TrackerEvalData((), miscellanies)
+        return TrackerEvalData((self._processor(_prepare_iterable(evaluation_task)),), miscellanies)
 
 
 class SiameseTrackEvaluationMainProcessLoggingHook(MainProcessDataPipeline):

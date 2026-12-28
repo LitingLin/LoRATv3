@@ -253,7 +253,7 @@ Our code performs evaluation automatically when model training is complete. You 
 # evaluation only, on the datasets defined in config/_dataset/test.yaml
 ./run.sh LoRATv3 B-224 --output_dir /path/to/output --mixin evaluation --weight_path /path/to/model.safetensors
 ```
-The evaluated datasets are defined in ```config/_dataset/test.yaml```. Each dataset also has its own evaluation mixin in `config/_mixin`, e.g. `eval_lasot` or `eval_vasttrack`.
+The evaluated datasets are defined in ```config/_dataset/test.yaml```. Each dataset also has its own evaluation mixin in `config/_mixin`, e.g. `eval_lasot` or `eval_vasttrack`. To run the tracker on a video, images or a camera, see [Videos, Images and Cameras](DATASET.md#videos-images-and-cameras).
 
 Note that, as defined in ```config/LoRATv3/run.yaml```, we evaluate LaSOT Extension dataset three times. The final performance is the average of the three evaluations.
 

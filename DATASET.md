@@ -135,3 +135,71 @@ Train and evaluate with the new dataset:
 ```shell
 ./run.sh LoRAT B-224 --mixin my_dataset_train --mixin my_dataset_test --output_dir /path/to/output
 ```
+
+## Videos, Images and Cameras
+
+`main.py` can also run on a video, images or a camera. The target's box in the first frame is given in the config. To track without writing a config, use `track_video.py`, see [Tracking with Released Models](README.md#tracking-with-released-models).
+
+### Video File
+Create a new mixin config file `config/_mixin/my_video.yaml`:
+
+```yaml
+# config/_mixin/my_video.yaml
+- path: "run.data.eval.source"
+  value:
+    type: "file"
+    parameters:
+      source_type: "video"
+      paths: ["/path/to/cat.mp4"]
+      box: [100, 200, 150, 280]  # x1, y1, x2, y2, in pixels
+- path: "run.data.eval.sampler"
+  value:
+    type: "iterable_scheduling"
+- path: "run.data.eval.num_workers"
+  value: 0  # or 1
+- path: "run.data.eval.result_collector.dispatch"  # save the boxes only, there is no ground truth
+  value:
+    - match:
+        name_regex: ".*"
+      handlers:
+        - type: "external/PyTracking"
+          file_name: "boxes"
+```
+
+Run it on one GPU (with `run.sh`, add `--device_ids 0`):
+```shell
+pip install av
+python main.py LoRATv3 B-224 --mixin_config evaluation --mixin_config my_video --weight_path /path/to/model.safetensors --output_dir /path/to/output
+```
+The boxes are saved in `/path/to/output/run_id/eval/epoch_0/boxes.zip`, as a text file with one tab-separated line (x, y, w, h) per frame.
+
+### Image Files
+Use the same mixin as for a video file, with this source and sampler:
+
+```yaml
+- path: "run.data.eval.source"
+  value:
+    type: "file"
+    parameters:
+      source_type: "image_folder"  # or image_list, with the image files as paths
+      paths: ["/path/to/images"]
+      box: [100, 200, 150, 280]
+- path: "run.data.eval.sampler"
+  value:
+    type: "standalone_scheduling"
+    shuffle: false
+```
+The images of a folder are sorted by file name as in Windows File Explorer; set `use_natural_keys: false` in `parameters` to compare the names character by character. `num_workers` can be any number, and `av` is not needed.
+
+### Camera
+Use the same mixin as for a video file, with this source. `num_workers` must be 0, because a data worker would read ahead:
+
+```yaml
+- path: "run.data.eval.source"
+  value:
+    type: "camera"
+    parameters:
+      camera_index: 0
+      number_of_frames: 900  # tracking stops after this many frames, then the boxes are written
+      box: [100, 200, 150, 280]  # in the first frame after the model is loaded
+```
