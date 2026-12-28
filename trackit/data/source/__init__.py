@@ -24,6 +24,9 @@ class TrackingDataset_RawFrame:
 
 
 class TrackingDataset:
+    # True: the frames come live, one at a time, so nothing is read ahead of the step that needs it
+    live_fed = False
+
     def get_name(self) -> Optional[str]:
         raise NotImplementedError()
 

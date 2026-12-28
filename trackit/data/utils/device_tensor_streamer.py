@@ -199,13 +199,14 @@ class DeviceTensorStreamer:
         return data
 
 
-def build_device_tensor_streamer(iterator, device, tensor_filter=DefaultTensorFilter, prefetch=False,
-                                 device_preprocess: Optional[Callable[[Any], None]] = None):
-    """device_preprocess(data) runs on each batch after its tensors reached the device (in place). With it and a CUDA
-    device the whole receive-upload-preprocess chain of the next batch runs in a background thread."""
-    if 'cuda' == device.type and device_preprocess is not None:
+def build_device_tensor_streamer(iterator, device, tensor_filter=DefaultTensorFilter, pin_memory=False,
+                                 device_preprocess: Optional[Callable[[Any], None]] = None, prefetch: bool = True):
+    """device_preprocess(data) runs on each batch after its tensors reached the device (in place). prefetch: on a CUDA
+    device, load the next batch while the current one is used. With device_preprocess, a background thread receives,
+    uploads and preprocesses it. Without device_preprocess, only the upload runs ahead, and only with pin_memory."""
+    if 'cuda' == device.type and prefetch and device_preprocess is not None:
         return CUDATensorStreamer_WithBackgroundPrefetching(iterator, device, tensor_filter, device_preprocess)
-    if 'cuda' == device.type and prefetch:
+    if 'cuda' == device.type and prefetch and pin_memory:
         return CUDATensorStreamer_WithDataPrefetching(iterator, device, tensor_filter)
     else:
         return DeviceTensorStreamer(iterator, device, tensor_filter, device_preprocess)

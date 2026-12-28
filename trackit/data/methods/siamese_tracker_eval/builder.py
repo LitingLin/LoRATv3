@@ -44,7 +44,8 @@ def build_siamese_tracker_eval_data_pipeline(data_config: dict, build_context: B
         device_preprocess = partial(decode_image_bytes, device=build_context.device)
     data_loader = build_dataloader(worker, batch_size=None,
                                    num_workers=num_workers, build_context=build_context,
-                                   do_shuffle=False, collate_fn=None, device_preprocess=device_preprocess)
+                                   do_shuffle=False, collate_fn=None, device_preprocess=device_preprocess,
+                                   prefetch=not any(dataset.live_fed for dataset in datasets))
     data_loader_with_distributed_orchestration = DistributedTrackerEvaluationProgressOrchestrationAndMonitoring(
         data_loader, num_workers,
         build_context.variables['number_of_evaluation_tasks'], build_context.variables['number_of_evaluation_frames'])

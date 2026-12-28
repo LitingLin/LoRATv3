@@ -13,7 +13,7 @@ def build_dataloader(dataset: torch.utils.data.Dataset, batch_size: Optional[int
                      build_context: BuildContext,
                      do_shuffle: bool = True,
                      device_tensor_selection_filter: Optional[TensorFilter] = DefaultTensorFilter, collate_fn=None,
-                     device_preprocess=None):
+                     device_preprocess=None, prefetch: bool = True):
     device = build_context.device
     pin_memory = build_context.pin_memory and device.type == 'cuda'
 
@@ -72,10 +72,8 @@ def build_dataloader(dataset: torch.utils.data.Dataset, batch_size: Optional[int
     build_context.services.checkpoint.register('data_loader_rng', dataloader_rng.get_state, dataloader_rng.set_state)
 
     if device.type != 'cpu' and device_tensor_selection_filter is not None:
-        if 'live_source' in build_context.variables:
-            device_preprocess = None  # with it the stream loads the next step ahead, before a live source has its frame
         data_loader = build_device_tensor_streamer(data_loader, device, device_tensor_selection_filter, pin_memory,
-                                                   device_preprocess)
+                                                   device_preprocess, prefetch)
 
     return data_loader
 

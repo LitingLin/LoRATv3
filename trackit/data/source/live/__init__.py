@@ -25,6 +25,8 @@ _ENDED_SEQUENCE = _Sequence(np.full(4, float('nan')), {}, 0, True)
 class LiveTrackingDataset(TrackingDataset):
     """A frame is handed over once (track[k]) and kept as given until then; the frames not read when a sequence ends
     are dropped. Only the last sequence is kept: the ones before it have ended."""
+    live_fed = True
+
     def __init__(self):
         self._sequence: Optional[_Sequence] = None
         self._number_of_sequences = 0
